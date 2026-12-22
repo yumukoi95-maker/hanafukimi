@@ -3,1022 +3,878 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
-  <title>HANAFUKIMI | 花不気味 — J-Horror Survival</title>
-  <!-- Tailwind CSS CDN -->
+  <title>HANAFUKIMI (花不気味): NIGHTMARE ESCAPE</title>
+  <!-- Tailwind CSS -->
   <script src="https://cdn.tailwindcss.com"></script>
-  <!-- Three.js r128 CDN -->
+  <!-- Three.js r128 -->
   <script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
   <!-- Horror & Japanese Serif Fonts -->
   <link rel="preconnect" href="https://fonts.googleapis.com" />
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
-  <link href="https://fonts.googleapis.com/css2?family=Cinzel:wght@600;900&family=Creepster&family=Noto+Serif+JP:wght@600;900&family=Share+Tech+Mono&display=swap" rel="stylesheet" />
+  <link href="https://fonts.googleapis.com/css2?family=Cinzel:wght@700;900&family=Noto+Serif+JP:wght@700;900&family=Share+Tech+Mono&display=swap" rel="stylesheet" />
 
   <style>
-    :root {
-      --blood: #990000;
-      --blood-bright: #e60000;
-      --ash: #d4cfc9;
-      --void: #050406;
-    }
-
-    * {
-      box-sizing: border-box;
-      user-select: none;
-      -webkit-user-select: none;
-    }
-
+    * { box-sizing: border-box; user-select: none; -webkit-user-select: none; }
     html, body {
-      margin: 0;
-      padding: 0;
-      width: 100%;
-      height: 100%;
-      overflow: hidden;
-      background-color: var(--void);
-      color: var(--ash);
+      margin: 0; padding: 0; width: 100%; height: 100%;
+      overflow: hidden; background: #040205; color: #e2dcd5;
       font-family: 'Share Tech Mono', monospace;
     }
 
-    /* Fullscreen 3D Canvas */
     #gameCanvas {
-      position: fixed;
-      inset: 0;
-      width: 100%;
-      height: 100%;
-      display: block;
-      z-index: 1;
+      position: fixed; inset: 0; width: 100%; height: 100%;
+      display: block; z-index: 1;
     }
 
-    /* VHS / Bodycam Post-Processing Overlay */
-    #vhsOverlay {
-      position: fixed;
-      inset: 0;
-      pointer-events: none;
-      z-index: 10;
-      background:
-        repeating-linear-gradient(
-          0deg,
-          rgba(0, 0, 0, 0.22) 0px,
-          rgba(0, 0, 0, 0.22) 1px,
-          transparent 1px,
-          transparent 3px
-        );
-      box-shadow: inset 0 0 140px rgba(0, 0, 0, 0.92);
-      transition: box-shadow 0.2s ease;
+    /* Bloody Cracked Split-Screen Divider */
+    #splitDivider {
+      position: fixed; top: 0; bottom: 0; left: 50%;
+      width: 6px; transform: translateX(-50%);
+      z-index: 18; pointer-events: none; display: none;
+      background: linear-gradient(180deg, #4a0000 0%, #b90000 25%, #1a0000 50%, #cc0000 75%, #3a0000 100%);
+      box-shadow: 0 0 18px rgba(220, 0, 0, 0.85), 0 0 4px #000;
     }
 
-    /* Dynamic Proximity Glitch & Static */
-    #glitchOverlay {
-      position: fixed;
-      inset: 0;
-      pointer-events: none;
-      z-index: 12;
-      opacity: 0;
-      mix-blend-mode: screen;
+    /* Per-Viewport VHS & Fear Overlay */
+    .vhs-pane {
+      position: relative; width: 100%; height: 100%;
+      pointer-events: none; overflow: hidden;
       background: repeating-linear-gradient(
-        90deg,
-        rgba(255, 0, 0, 0.12) 0px,
-        rgba(0, 255, 255, 0.08) 2px,
-        transparent 4px
+        0deg, rgba(0,0,0,0.2) 0px, rgba(0,0,0,0.2) 1px, transparent 1px, transparent 3px
+      );
+      box-shadow: inset 0 0 90px rgba(0, 0, 0, 0.92);
+      transition: box-shadow 0.15s ease;
+    }
+
+    .glitch-pane {
+      position: absolute; inset: 0; pointer-events: none;
+      opacity: 0; mix-blend-mode: screen;
+      background: repeating-linear-gradient(
+        90deg, rgba(255,0,0,0.16) 0px, rgba(0,255,255,0.08) 2px, transparent 4px
       );
     }
-
-    .glitch-active {
-      animation: rgbGlitch 0.12s infinite;
-    }
-
+    .glitch-active { animation: rgbGlitch 0.1s infinite; }
     @keyframes rgbGlitch {
-      0% { transform: translate(0, 0) skew(0deg); filter: hue-rotate(0deg); }
-      25% { transform: translate(-4px, 2px) skew(1deg); filter: hue-rotate(25deg); }
-      50% { transform: translate(4px, -2px) skew(-1deg); filter: contrast(1.8); }
-      75% { transform: translate(-2px, -3px) skew(0.5deg); filter: hue-rotate(-20deg); }
-      100% { transform: translate(0, 0) skew(0deg); }
+      0% { transform: translate(0,0); }
+      25% { transform: translate(-4px, 2px); }
+      50% { transform: translate(4px, -2px); }
+      75% { transform: translate(-2px, -3px); }
+      100% { transform: translate(0,0); }
     }
 
-    /* Dripping Blood Title */
+    /* Per-Player Jumpscare Canvas */
+    .jumpscare-pane {
+      position: absolute; inset: 0; z-index: 60;
+      display: none; background: #000; overflow: hidden;
+      pointer-events: none;
+    }
+    .jumpscare-pane.active {
+      display: block;
+      animation: violentShake 0.055s infinite;
+    }
+    @keyframes violentShake {
+      0% { transform: translate(0,0) scale(1.06); }
+      25% { transform: translate(-14px, 12px) scale(1.14) rotate(-2deg); }
+      50% { transform: translate(14px, -12px) scale(1.1) rotate(2deg); }
+      75% { transform: translate(-10px, -10px) scale(1.16) rotate(-1.5deg); }
+      100% { transform: translate(12px, 10px) scale(1.08) rotate(1.5deg); }
+    }
+
+    /* Typography */
     .title-blood {
       font-family: 'Cinzel', serif;
-      letter-spacing: 0.22em;
-      color: #c80000;
-      text-shadow:
-        0 0 12px rgba(200, 0, 0, 0.85),
-        0 4px 18px rgba(0, 0, 0, 0.95),
-        0 10px 2px rgba(120, 0, 0, 0.55);
-      animation: titlePulse 3.8s ease-in-out infinite;
+      letter-spacing: 0.18em;
+      color: #d40000;
+      text-shadow: 0 0 18px rgba(220, 0, 0, 0.9), 0 6px 20px #000;
+      animation: titlePulse 3.2s ease-in-out infinite;
     }
-
     .title-jp {
       font-family: 'Noto Serif JP', serif;
-      letter-spacing: 0.45em;
-      color: #e2d8d0;
-      text-shadow: 0 0 14px rgba(180, 0, 0, 0.9);
+      letter-spacing: 0.42em;
+      color: #ede6df;
+      text-shadow: 0 0 14px rgba(200, 0, 0, 0.9);
     }
-
     @keyframes titlePulse {
-      0%, 100% { opacity: 0.92; text-shadow: 0 0 14px rgba(190, 0, 0, 0.8), 0 8px 20px #000; }
-      50% { opacity: 1; text-shadow: 0 0 28px rgba(255, 10, 10, 0.95), 0 12px 26px #000; }
+      0%, 100% { opacity: 0.92; text-shadow: 0 0 16px rgba(210,0,0,0.85), 0 6px 20px #000; }
+      50% { opacity: 1; text-shadow: 0 0 32px rgba(255,15,15,1), 0 10px 26px #000; }
     }
 
-    /* REC Blinking Dot */
-    .rec-dot {
-      animation: recBlink 1s steps(2, start) infinite;
-    }
-    @keyframes recBlink {
-      to { visibility: hidden; }
-    }
+    .rec-dot { animation: recBlink 1s steps(2, start) infinite; }
+    @keyframes recBlink { to { visibility: hidden; } }
 
-    /* Character Card Hover & Selected */
-    .char-card {
-      background: rgba(12, 10, 14, 0.82);
-      border: 1px solid rgba(153, 0, 0, 0.35);
-      transition: all 0.2s ease;
-      backdrop-filter: blur(6px);
-    }
-    .char-card:hover {
-      border-color: rgba(230, 0, 0, 0.85);
-      transform: translateY(-2px);
-      box-shadow: 0 0 22px rgba(180, 0, 0, 0.35);
-    }
-    .char-card.selected {
-      border-color: #ff1a1a;
-      background: rgba(45, 5, 8, 0.88);
-      box-shadow: 0 0 28px rgba(230, 0, 0, 0.65), inset 0 0 16px rgba(200, 0, 0, 0.35);
-    }
-
-    /* Jumpscare Fullscreen Container */
-    #jumpscareOverlay {
-      position: fixed;
-      inset: 0;
-      z-index: 100;
-      display: none;
-      background: #000;
-      overflow: hidden;
-    }
-    #jumpscareOverlay.active {
-      display: block;
-      animation: violentShake 0.06s infinite;
-    }
-
-    @keyframes violentShake {
-      0% { transform: translate(0, 0) scale(1.06) rotate(0deg); }
-      20% { transform: translate(-18px, 14px) scale(1.14) rotate(-2deg); }
-      40% { transform: translate(16px, -16px) scale(1.1) rotate(2deg); }
-      60% { transform: translate(-14px, -10px) scale(1.16) rotate(-1.5deg); }
-      80% { transform: translate(18px, 12px) scale(1.08) rotate(1.5deg); }
-      100% { transform: translate(0, 0) scale(1.12) rotate(0deg); }
-    }
-
-    /* Horror Buttons */
     .horror-btn {
-      background: linear-gradient(180deg, rgba(110, 0, 0, 0.88) 0%, rgba(45, 0, 0, 0.95) 100%);
-      border: 1px solid rgba(255, 40, 40, 0.55);
-      box-shadow: 0 0 18px rgba(160, 0, 0, 0.45), inset 0 1px 0 rgba(255, 120, 120, 0.25);
-      transition: all 0.18s ease;
+      background: linear-gradient(180deg, rgba(135,0,0,0.92) 0%, rgba(50,0,0,0.96) 100%);
+      border: 1px solid rgba(255, 50, 50, 0.65);
+      box-shadow: 0 0 20px rgba(180,0,0,0.5), inset 0 1px 0 rgba(255,140,140,0.25);
+      transition: all 0.16s ease;
     }
     .horror-btn:hover {
-      background: linear-gradient(180deg, rgba(165, 0, 0, 0.95) 0%, rgba(75, 0, 0, 0.98) 100%);
-      box-shadow: 0 0 28px rgba(255, 0, 0, 0.75);
+      background: linear-gradient(180deg, rgba(185,0,0,0.96) 0%, rgba(85,0,0,0.98) 100%);
+      box-shadow: 0 0 30px rgba(255,0,0,0.85);
       transform: scale(1.02);
     }
-    .horror-btn:active {
-      transform: scale(0.98);
-    }
-
     .ghost-btn {
-      background: rgba(15, 14, 18, 0.82);
+      background: rgba(14, 12, 18, 0.86);
       border: 1px solid rgba(212, 207, 201, 0.25);
-      transition: all 0.18s ease;
+      transition: all 0.16s ease;
     }
     .ghost-btn:hover {
-      border-color: rgba(230, 0, 0, 0.7);
-      background: rgba(35, 10, 12, 0.85);
+      border-color: rgba(230, 0, 0, 0.75);
+      background: rgba(40, 8, 12, 0.9);
     }
-
-    /* Custom Scrollbar for Lobby on small screens */
+    .mode-active {
+      border-color: #ff2a2a !important;
+      background: rgba(110, 0, 0, 0.85) !important;
+      box-shadow: 0 0 22px rgba(255, 0, 0, 0.55);
+      color: #fff !important;
+    }
+    .char-pill {
+      background: rgba(14, 12, 16, 0.85);
+      border: 1px solid rgba(153, 0, 0, 0.35);
+      transition: all 0.15s ease;
+    }
+    .char-pill.selected {
+      border-color: #ff2222;
+      background: rgba(65, 5, 10, 0.92);
+      box-shadow: 0 0 18px rgba(230, 0, 0, 0.6);
+    }
     ::-webkit-scrollbar { width: 6px; }
-    ::-webkit-scrollbar-track { background: #080608; }
-    ::-webkit-scrollbar-thumb { background: #660000; border-radius: 3px; }
+    ::-webkit-scrollbar-track { background: #070508; }
+    ::-webkit-scrollbar-thumb { background: #7a0000; border-radius: 3px; }
   </style>
 </head>
 <body>
-  <!-- 3D WebGL Canvas -->
+  <!-- Single High-Performance Three.js Canvas -->
   <canvas id="gameCanvas"></canvas>
 
-  <!-- VHS & Glitch Overlays -->
-  <div id="vhsOverlay"></div>
-  <div id="glitchOverlay"></div>
+  <!-- Bloody Split-Screen Center Divider -->
+  <div id="splitDivider"></div>
 
-  <!-- Full-Screen Nightmare Jumpscare Overlay -->
-  <div id="jumpscareOverlay">
-    <canvas id="jumpscareCanvas" class="w-full h-full block"></canvas>
+  <!-- Full-Screen Test Jumpscare (Title Screen) -->
+  <div id="globalJumpscare" class="jumpscare-pane" style="position:fixed; inset:0; z-index:100;">
+    <canvas id="globalJumpscareCanvas" class="w-full h-full block"></canvas>
   </div>
 
   <!-- ==================== TITLE & LOBBY SCREEN ==================== -->
-  <div id="menuScreen" class="fixed inset-0 z-30 flex flex-col justify-between overflow-y-auto p-4 sm:p-6 md:p-8 bg-gradient-to-b from-black/75 via-black/45 to-black/90">
-    <!-- Top Bar: Controller Status + Audio Quick Controls -->
-    <div class="flex flex-wrap items-center justify-between gap-3 w-full max-w-6xl mx-auto">
-      <div id="gamepadBadge" class="flex items-center gap-2 px-3 py-1.5 rounded-lg bg-black/75 border border-zinc-700/70 text-xs sm:text-sm">
-        <span id="gamepadDot" class="w-2.5 h-2.5 rounded-full bg-zinc-500"></span>
-        <span id="gamepadText" class="text-zinc-300">PS5 DUALSENSE: PRESS ANY BUTTON TO CONNECT (OR USE KEYBOARD+MOUSE)</span>
+  <div id="menuScreen" class="fixed inset-0 z-30 flex flex-col justify-between overflow-y-auto p-3 sm:p-5 bg-gradient-to-b from-black/80 via-black/55 to-black/92">
+    <!-- Top Bar: Dual PS5 Controller Status + Volume / Test Scare -->
+    <div class="flex flex-wrap items-center justify-between gap-2 w-full max-w-6xl mx-auto">
+      <div class="flex flex-wrap items-center gap-2">
+        <div id="pad1Badge" class="flex items-center gap-2 px-2.5 py-1 rounded-lg bg-black/80 border border-zinc-700 text-[11px]">
+          <span id="pad1Dot" class="w-2 h-2 rounded-full bg-zinc-500"></span>
+          <span id="pad1Text" class="text-zinc-300">P1 PS5 DUALSENSE: PRESS BUTTON (OR WASD)</span>
+        </div>
+        <div id="pad2Badge" class="flex items-center gap-2 px-2.5 py-1 rounded-lg bg-black/80 border border-zinc-700 text-[11px]">
+          <span id="pad2Dot" class="w-2 h-2 rounded-full bg-zinc-500"></span>
+          <span id="pad2Text" class="text-zinc-300">P2 PS5 DUALSENSE: PRESS BUTTON (OR ARROWS)</span>
+        </div>
       </div>
 
-      <div class="flex items-center gap-2 sm:gap-3 bg-black/75 border border-red-900/50 rounded-lg px-3 py-1.5">
-        <label class="text-xs text-zinc-400">VOL</label>
-        <input id="volumeSlider" type="range" min="0" max="1" step="0.05" value="0.85" class="w-20 sm:w-24 accent-red-600 cursor-pointer" />
-        <button id="scareLevelBtn" class="px-2.5 py-1 text-xs rounded bg-red-950/90 border border-red-600/60 text-red-200 hover:bg-red-800/80">
-          SCARE: NIGHTMARE
-        </button>
-        <button id="testScareBtn" class="px-2.5 py-1 text-xs rounded bg-zinc-900 border border-red-500/70 text-red-400 hover:bg-red-950 hover:text-white">
+      <div class="flex items-center gap-2 bg-black/80 border border-red-900/60 rounded-lg px-3 py-1">
+        <label class="text-[11px] text-zinc-400">HORROR VOL</label>
+        <input id="volumeSlider" type="range" min="0" max="1" step="0.05" value="0.9" class="w-20 accent-red-600 cursor-pointer" />
+        <button id="testScareBtn" class="px-2.5 py-1 text-[11px] rounded bg-red-950 border border-red-500 text-red-200 hover:bg-red-800 font-bold">
           TEST SCARE
-        </button>
-        <button id="openSettingsBtn" class="px-2.5 py-1 text-xs rounded bg-zinc-900 border border-zinc-600 text-zinc-300 hover:border-red-500">
-          NET / CFG
         </button>
       </div>
     </div>
 
-    <!-- Center Title + Character Select + Multiplayer Lobby -->
-    <div class="w-full max-w-6xl mx-auto my-4 flex flex-col items-center">
-      <div class="text-center mb-5">
-        <p class="title-jp text-lg sm:text-2xl mb-1">花 不 気 味</p>
-        <h1 class="title-blood text-4xl sm:text-6xl md:text-7xl font-black tracking-widest">HANAFUKIMI</h1>
-        <p class="text-xs sm:text-sm text-red-300/80 mt-2 tracking-widest uppercase">
-          7 Cursed Seals • Open-World J-Horror • 1–4 Players • PS5 DualSense Ready
+    <!-- Center Title, Mode Toggle & P1/P2 Character Selection -->
+    <div class="w-full max-w-6xl mx-auto my-3 flex flex-col items-center">
+      <div class="text-center mb-3">
+        <p class="title-jp text-base sm:text-xl">花 不 気 味</p>
+        <h1 class="title-blood text-3xl sm:text-5xl md:text-6xl font-black">HANAFUKIMI: NIGHTMARE ESCAPE</h1>
+        <p class="text-[11px] sm:text-xs text-red-300/90 mt-1 tracking-widest uppercase">
+          Third-Person Open-World J-Horror • 20+ Bloody Ghosts • Break 5 Seals &amp; Reach the North Escape Torii Gate
         </p>
       </div>
 
-      <!-- 4 Playable Characters -->
-      <div class="w-full mb-5">
-        <div class="flex items-center justify-between mb-2">
-          <h2 class="text-xs sm:text-sm uppercase tracking-widest text-red-400">Select Survivor (4 Characters)</h2>
-          <span class="text-xs text-zinc-400">Each survivor has unique stats &amp; special ward</span>
+      <!-- Mode Toggle -->
+      <div class="flex items-center gap-3 mb-4">
+        <button id="mode2PBtn" class="ghost-btn mode-active rounded-xl px-5 py-2.5 text-xs sm:text-sm font-bold tracking-wider">
+          2P SPLIT-SCREEN (CO-OP ESCAPE)
+        </button>
+        <button id="mode1PBtn" class="ghost-btn rounded-xl px-5 py-2.5 text-xs sm:text-sm font-bold tracking-wider text-zinc-300">
+          1P SOLO ESCAPE
+        </button>
+      </div>
+
+      <!-- Character Selectors (P1 and P2 side-by-side) -->
+      <div id="charSelectContainer" class="w-full grid grid-cols-1 lg:grid-cols-2 gap-3 mb-4">
+        <!-- P1 Selector -->
+        <div class="bg-black/75 border border-sky-900/60 rounded-xl p-3">
+          <div class="flex items-center justify-between mb-2">
+            <span class="text-xs font-bold tracking-widest text-sky-400">PLAYER 1 (LEFT VIEWPORT)</span>
+            <span class="text-[10px] text-zinc-400">PS5 Pad 1 or WASD + Q/E</span>
+          </div>
+          <div id="p1CharGrid" class="grid grid-cols-2 gap-2"></div>
         </div>
-        <div id="charGrid" class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-3">
-          <!-- Yayoi -->
-          <div class="char-card selected rounded-xl p-3.5 cursor-pointer" data-char="yayoi">
-            <div class="flex items-center justify-between mb-1.5">
-              <span class="text-lg font-bold text-white tracking-wider">YAYOI</span>
-              <span class="text-[11px] px-2 py-0.5 rounded bg-sky-950/90 border border-sky-500/50 text-sky-300">BOY • SCOUT</span>
-            </div>
-            <p class="text-xs text-zinc-300 mb-2">High stamina, fastest sprint speed, long-range high-lumen flashlight beam.</p>
-            <div class="text-[11px] text-red-300 border-t border-zinc-800 pt-1.5">
-              <strong class="text-sky-300">[□ / Q] Adrenaline Surge:</strong> Instant stamina burst &amp; speed boost.
-            </div>
-          </div>
 
-          <!-- Fuki -->
-          <div class="char-card rounded-xl p-3.5 cursor-pointer" data-char="fuki">
-            <div class="flex items-center justify-between mb-1.5">
-              <span class="text-lg font-bold text-white tracking-wider">FUKI</span>
-              <span class="text-[11px] px-2 py-0.5 rounded bg-amber-950/90 border border-amber-500/50 text-amber-300">GIRL • MEDIUM</span>
-            </div>
-            <p class="text-xs text-zinc-300 mb-2">Senses nearby Cursed Seals &amp; detects Hanafukimi's red aura through fog &amp; walls.</p>
-            <div class="text-[11px] text-red-300 border-t border-zinc-800 pt-1.5">
-              <strong class="text-amber-300">[□ / Q] Spirit Sense:</strong> Reveals all seals &amp; ghost location briefly.
-            </div>
+        <!-- P2 Selector -->
+        <div id="p2SelectorPanel" class="bg-black/75 border border-rose-900/60 rounded-xl p-3">
+          <div class="flex items-center justify-between mb-2">
+            <span class="text-xs font-bold tracking-widest text-rose-400">PLAYER 2 (RIGHT VIEWPORT)</span>
+            <span class="text-[10px] text-zinc-400">PS5 Pad 2 or Arrows + U/O</span>
           </div>
-
-          <!-- Hanami -->
-          <div class="char-card rounded-xl p-3.5 cursor-pointer" data-char="hanami">
-            <div class="flex items-center justify-between mb-1.5">
-              <span class="text-lg font-bold text-white tracking-wider">HANAMI</span>
-              <span class="text-[11px] px-2 py-0.5 rounded bg-teal-950/90 border border-teal-500/50 text-teal-300">GIRL • SHADOW</span>
-            </div>
-            <p class="text-xs text-zinc-300 mb-2">Quietest footsteps, fastest crouch-sneak, much smaller ghost detection radius.</p>
-            <div class="text-[11px] text-red-300 border-t border-zinc-800 pt-1.5">
-              <strong class="text-teal-300">[□ / Q] Shadow Cloak:</strong> Nearly invisible to the ghost for 6s.
-            </div>
-          </div>
-
-          <!-- Suzu -->
-          <div class="char-card rounded-xl p-3.5 cursor-pointer" data-char="suzu">
-            <div class="flex items-center justify-between mb-1.5">
-              <span class="text-lg font-bold text-white tracking-wider">SUZU</span>
-              <span class="text-[11px] px-2 py-0.5 rounded bg-rose-950/90 border border-rose-500/50 text-rose-300">GIRL • SHRINE</span>
-            </div>
-            <p class="text-xs text-zinc-300 mb-2">Carries a Sacred Suzu Bell to banish/stun the ghost &amp; revives teammates 2x faster.</p>
-            <div class="text-[11px] text-red-300 border-t border-zinc-800 pt-1.5">
-              <strong class="text-rose-300">[□ / Q] Sacred Bell:</strong> Shockwave chime stuns Hanafukimi for 5s.
-            </div>
-          </div>
+          <div id="p2CharGrid" class="grid grid-cols-2 gap-2"></div>
         </div>
       </div>
 
-      <!-- Mode & Multiplayer Controls -->
-      <div class="w-full grid grid-cols-1 md:grid-cols-2 gap-3">
-        <!-- Instant Play Modes -->
-        <div class="bg-black/75 border border-red-900/50 rounded-xl p-4 flex flex-col justify-between gap-3">
-          <div>
-            <h3 class="text-sm uppercase tracking-widest text-red-400 mb-1">Immediate Play</h3>
-            <p class="text-xs text-zinc-400">Play with AI teammates (the other 3 students) or survive completely alone.</p>
-          </div>
-          <div class="grid grid-cols-1 sm:grid-cols-2 gap-2.5">
-            <button id="playAISquadBtn" class="horror-btn rounded-lg py-3 px-4 text-sm font-bold tracking-wider text-white">
-              SOLO + AI SQUAD
-            </button>
-            <button id="playSoloBtn" class="ghost-btn rounded-lg py-3 px-4 text-sm font-bold tracking-wider text-red-300">
-              SOLO NIGHTMARE
-            </button>
-          </div>
-        </div>
-
-        <!-- Online Multiplayer Room -->
-        <div class="bg-black/75 border border-red-900/50 rounded-xl p-4 flex flex-col justify-between gap-3">
-          <div class="flex items-center justify-between">
-            <div>
-              <h3 class="text-sm uppercase tracking-widest text-red-400 mb-0.5">Online Co-op (1–4 Players)</h3>
-              <p id="mpStatusText" class="text-xs text-zinc-400">Create a 4-letter Room Code or join friends.</p>
-            </div>
-          </div>
-          <div class="flex flex-wrap sm:flex-nowrap items-center gap-2">
-            <button id="createRoomBtn" class="horror-btn rounded-lg py-2.5 px-4 text-xs sm:text-sm font-bold tracking-wider text-white whitespace-nowrap">
-              CREATE ROOM
-            </button>
-            <input id="roomCodeInput" type="text" maxlength="4" placeholder="CODE" class="w-24 text-center uppercase tracking-widest bg-zinc-950 border border-zinc-700 focus:border-red-500 rounded-lg py-2.5 px-2 text-sm text-white outline-none" />
-            <button id="joinRoomBtn" class="ghost-btn rounded-lg py-2.5 px-4 text-xs sm:text-sm font-bold tracking-wider text-zinc-200 whitespace-nowrap">
-              JOIN ROOM
-            </button>
-          </div>
-        </div>
-      </div>
+      <!-- Start Button -->
+      <button id="startEscapeBtn" class="horror-btn rounded-xl px-10 py-3.5 text-base sm:text-lg font-black tracking-widest text-white">
+        ENTER THE CURSED VILLAGE
+      </button>
     </div>
 
-    <!-- Footer Controls Guide -->
-    <div class="w-full max-w-6xl mx-auto text-center text-[11px] sm:text-xs text-zinc-400 bg-black/65 border border-zinc-800/80 rounded-lg py-2 px-3">
-      <span class="text-red-400 font-bold">PS5 DUALSENSE:</span> L-Stick Move • R-Stick Look • R2/L3 Sprint • L2/L1 Flashlight • ✕ Interact • ○ Crouch • □ Special • △ Panic Ping • Options Pause
+    <!-- Bottom Controls Reference -->
+    <div class="w-full max-w-6xl mx-auto text-center text-[10px] sm:text-[11px] text-zinc-400 bg-black/75 border border-zinc-800 rounded-lg py-2 px-3 leading-relaxed">
+      <span class="text-red-400 font-bold">PS5 DUALSENSE (P1 &amp; P2):</span> L-Stick Move • R-Stick 3rd-Person Cam • L2/L3 Sprint • R2/R1 Flashlight • ✕ Interact/Seal/Revive • ○ Crouch • △ Special • □ Panic/Look Back • Options Pause<br/>
+      <span class="text-sky-400 font-bold">P1 KEYBOARD:</span> WASD Move • Q/E Cam • Shift Sprint • F Light • R Interact • C Crouch • G Special
       <span class="mx-2 text-zinc-600">|</span>
-      <span class="text-red-400 font-bold">PC:</span> WASD • Mouse • Shift • F • E • C • Q • G • Esc
+      <span class="text-rose-400 font-bold">P2 KEYBOARD:</span> Arrows Move • U/O Cam • RShift Sprint • L Light • Enter Interact • M Crouch • P Special
     </div>
   </div>
 
-  <!-- ==================== IN-GAME DIEGETIC HUD ==================== -->
-  <div id="hudScreen" class="fixed inset-0 z-20 pointer-events-none hidden flex-col justify-between p-3 sm:p-5">
-    <!-- Top Row -->
-    <div class="flex items-start justify-between gap-3">
-      <!-- Squad List + Room Info -->
-      <div class="bg-black/65 border border-red-900/40 rounded-lg p-2.5 min-w-[180px] backdrop-blur-sm">
-        <div class="flex items-center justify-between border-b border-zinc-800 pb-1 mb-1.5">
-          <span class="text-[11px] text-red-400 tracking-widest font-bold">SQUAD STATUS</span>
-          <span id="hudRoomBadge" class="text-[10px] px-1.5 py-0.5 rounded bg-red-950 text-red-200 hidden">ROOM: ----</span>
+  <!-- ==================== SPLIT-SCREEN / 1P HUD CONTAINER ==================== -->
+  <div id="hudContainer" class="fixed inset-0 z-20 hidden pointer-events-none">
+    <!-- Top Center Shared Mission Banner -->
+    <div class="fixed top-2 left-1/2 -translate-x-1/2 z-30 flex flex-col items-center pointer-events-none">
+      <div id="missionBanner" class="px-4 py-1.5 rounded-lg bg-black/85 border border-red-600/80 text-center shadow-[0_0_20px_rgba(180,0,0,0.6)]">
+        <div id="missionTitle" class="text-xs sm:text-sm font-black tracking-widest text-red-400">
+          BREAK 5 CURSED BLOOD SEALS: <span id="sealCountSpan" class="text-white">0 / 5</span>
         </div>
-        <div id="squadList" class="space-y-1 text-xs"></div>
-      </div>
-
-      <!-- Center Objective & Cursed Compass -->
-      <div class="flex flex-col items-center gap-1.5">
-        <div class="bg-black/70 border border-red-900/50 rounded-lg px-4 py-1.5 text-center backdrop-blur-sm">
-          <div id="hudObjective" class="text-xs sm:text-sm font-bold tracking-widest text-red-200">
-            CURSED SEALS BURNED: <span id="sealsBurnedCount" class="text-red-500">0</span> / 7
-          </div>
-          <div id="hudCarryStatus" class="text-[11px] text-amber-300">
-            Find glowing Ofuda Seals &amp; burn them at the Central Shrine Altar
-          </div>
+        <div id="missionSub" class="text-[10px] text-amber-300 tracking-wider">
+          Survive the bloody ghosts &amp; shatter the chains on the North Escape Gate
         </div>
-        <!-- Cursed Compass -->
-        <div id="cursedCompass" class="relative w-12 h-12 rounded-full bg-black/75 border border-zinc-700 flex items-center justify-center shadow-lg">
-          <span class="absolute top-0.5 text-[9px] text-red-400 font-bold">N</span>
-          <div id="compassNeedle" class="w-1 h-7 bg-gradient-to-b from-red-500 via-red-500 to-zinc-500 rounded-full origin-center transition-transform duration-75"></div>
-        </div>
-      </div>
-
-      <!-- Bodycam REC & Timer -->
-      <div class="bg-black/65 border border-zinc-800 rounded-lg px-3 py-2 text-right backdrop-blur-sm">
-        <div class="flex items-center justify-end gap-1.5 text-xs font-bold text-red-500">
-          <span class="rec-dot w-2.5 h-2.5 rounded-full bg-red-600 inline-block"></span>
-          <span>REC • CAM-04</span>
-        </div>
-        <div id="hudClock" class="text-xs text-zinc-300 mt-0.5">02:44:19 AM</div>
-        <div id="hudAreaName" class="text-[11px] text-red-300/90 mt-0.5 uppercase tracking-wider">CURSED SHRINE</div>
       </div>
     </div>
 
-    <!-- Center Crosshair, Whisper Banner & Interact Prompt -->
-    <div class="flex flex-col items-center justify-center gap-3">
-      <div id="whisperBanner" class="opacity-0 transition-opacity duration-300 text-center px-5 py-2 rounded-lg bg-black/80 border border-red-700/70 text-red-400 text-sm sm:text-base tracking-widest uppercase shadow-2xl">
-        ...SHE IS RIGHT BEHIND YOU...
-      </div>
+    <!-- Split / Single Viewport HUD Grid -->
+    <div id="hudGrid" class="w-full h-full grid grid-cols-2">
+      <!-- PLAYER 1 HUD PANE -->
+      <div id="p1Pane" class="vhs-pane flex flex-col justify-between p-2.5 sm:p-4">
+        <div id="p1Glitch" class="glitch-pane"></div>
+        <div id="p1Jumpscare" class="jumpscare-pane"><canvas id="p1JumpCanvas" class="w-full h-full block"></canvas></div>
 
-      <!-- Subtle Crosshair -->
-      <div id="crosshair" class="w-2 h-2 rounded-full border border-white/60 bg-white/20"></div>
-
-      <!-- Interact Prompt -->
-      <div id="interactPrompt" class="hidden px-4 py-1.5 rounded-lg bg-black/85 border border-amber-500/70 text-amber-200 text-xs sm:text-sm tracking-wider shadow-lg">
-        [✕ / E] INTERACT
-      </div>
-    </div>
-
-    <!-- Bottom Row: Vitals & Special Ability -->
-    <div class="flex items-end justify-between gap-3">
-      <!-- Stamina & Battery -->
-      <div class="bg-black/70 border border-zinc-800 rounded-lg p-3 w-52 sm:w-64 backdrop-blur-sm space-y-2">
-        <div>
-          <div class="flex justify-between text-[10px] text-zinc-400 mb-0.5">
-            <span>STAMINA</span>
-            <span id="crouchIndicator" class="text-teal-400 hidden">CROUCHING (STEALTH)</span>
+        <!-- P1 Top Row -->
+        <div class="flex items-start justify-between gap-2 mt-12 sm:mt-10">
+          <div class="bg-black/75 border border-sky-700/60 rounded-lg px-2.5 py-1.5 text-[11px]">
+            <div class="font-bold text-sky-300" id="p1NameTag">P1: YAYOI</div>
+            <div class="text-[10px] text-zinc-400" id="p1AreaTag">VILLAGE ENTRANCE</div>
           </div>
-          <div class="w-full h-2 bg-zinc-900 rounded-full overflow-hidden">
-            <div id="staminaBar" class="h-full bg-gradient-to-r from-sky-600 to-sky-300 w-full transition-all duration-75"></div>
+          <!-- P1 Compass -->
+          <div class="bg-black/75 border border-zinc-700 rounded-lg px-2.5 py-1 text-center text-[10px] min-w-[130px]">
+            <div id="p1CompassTarget" class="text-red-400 font-bold">SEAL: --m</div>
+            <div id="p1CompassDir" class="text-amber-300 font-bold text-xs">▲ AHEAD</div>
+            <div id="p1PartnerDist" class="text-sky-300 text-[9px] hidden">PARTNER: --m</div>
+          </div>
+          <div class="bg-black/70 border border-zinc-800 rounded px-2 py-1 text-[10px] text-red-500 font-bold flex items-center gap-1">
+            <span class="rec-dot w-2 h-2 rounded-full bg-red-600 inline-block"></span>CAM-1
           </div>
         </div>
-        <div>
-          <div class="flex justify-between text-[10px] text-zinc-400 mb-0.5">
-            <span>FLASHLIGHT [L2 / F]</span>
-            <span id="flashlightState" class="text-amber-300">ON</span>
+
+        <!-- P1 Center Alerts & Prompt -->
+        <div class="flex flex-col items-center gap-2">
+          <div id="p1Alert" class="opacity-0 transition-opacity duration-200 px-3 py-1 rounded bg-black/85 border border-red-600 text-red-300 text-xs font-bold tracking-wider text-center"></div>
+          <div id="p1Prompt" class="hidden px-3 py-1.5 rounded-lg bg-black/90 border border-amber-400 text-amber-200 text-xs font-bold tracking-wider">
+            [✕ / R] INTERACT
           </div>
-          <div class="w-full h-2 bg-zinc-900 rounded-full overflow-hidden">
-            <div id="batteryBar" class="h-full bg-gradient-to-r from-amber-600 to-amber-300 w-full transition-all duration-75"></div>
+          <div id="p1DownedBanner" class="hidden px-4 py-2 rounded-xl bg-red-950/90 border-2 border-red-500 text-white text-xs sm:text-sm font-black tracking-widest text-center">
+            DOWNED! WAIT FOR PARTNER TO REVIVE!
+          </div>
+        </div>
+
+        <!-- P1 Bottom Vitals -->
+        <div class="flex items-end justify-between gap-2">
+          <div class="bg-black/75 border border-zinc-800 rounded-lg p-2 w-40 sm:w-48 space-y-1.5">
+            <div>
+              <div class="flex justify-between text-[9px] text-zinc-400">
+                <span>STAMINA</span><span id="p1CrouchTag" class="text-teal-400 hidden">CROUCH</span>
+              </div>
+              <div class="w-full h-1.5 bg-zinc-900 rounded-full overflow-hidden">
+                <div id="p1StaminaBar" class="h-full bg-sky-400 w-full"></div>
+              </div>
+            </div>
+            <div class="flex justify-between text-[9px] text-zinc-400">
+              <span>FLASHLIGHT [R2/F]</span><span id="p1LightTag" class="text-amber-300">ON</span>
+            </div>
+          </div>
+          <div class="bg-black/80 border border-red-800/70 rounded-lg px-2.5 py-1.5 text-center">
+            <div id="p1AbilityName" class="text-[9px] text-amber-300 font-bold uppercase">ADRENALINE</div>
+            <div id="p1AbilityStatus" class="text-[11px] text-white font-bold">[△ / G] READY</div>
           </div>
         </div>
       </div>
 
-      <!-- Special Ability & Panic Ping -->
-      <div class="flex items-center gap-2.5">
-        <div class="bg-black/70 border border-zinc-800 rounded-lg px-3 py-2 text-center backdrop-blur-sm">
-          <div class="text-[10px] text-zinc-400">PANIC PING</div>
-          <div class="text-xs font-bold text-red-400 mt-0.5">[△ / G]</div>
+      <!-- PLAYER 2 HUD PANE -->
+      <div id="p2Pane" class="vhs-pane flex flex-col justify-between p-2.5 sm:p-4">
+        <div id="p2Glitch" class="glitch-pane"></div>
+        <div id="p2Jumpscare" class="jumpscare-pane"><canvas id="p2JumpCanvas" class="w-full h-full block"></canvas></div>
+
+        <!-- P2 Top Row -->
+        <div class="flex items-start justify-between gap-2 mt-12 sm:mt-10">
+          <div class="bg-black/75 border border-rose-700/60 rounded-lg px-2.5 py-1.5 text-[11px]">
+            <div class="font-bold text-rose-300" id="p2NameTag">P2: FUKI</div>
+            <div class="text-[10px] text-zinc-400" id="p2AreaTag">VILLAGE ENTRANCE</div>
+          </div>
+          <!-- P2 Compass -->
+          <div class="bg-black/75 border border-zinc-700 rounded-lg px-2.5 py-1 text-center text-[10px] min-w-[130px]">
+            <div id="p2CompassTarget" class="text-red-400 font-bold">SEAL: --m</div>
+            <div id="p2CompassDir" class="text-amber-300 font-bold text-xs">▲ AHEAD</div>
+            <div id="p2PartnerDist" class="text-rose-300 text-[9px]">PARTNER: --m</div>
+          </div>
+          <div class="bg-black/70 border border-zinc-800 rounded px-2 py-1 text-[10px] text-red-500 font-bold flex items-center gap-1">
+            <span class="rec-dot w-2 h-2 rounded-full bg-red-600 inline-block"></span>CAM-2
+          </div>
         </div>
 
-        <div id="abilityBox" class="bg-black/75 border border-red-700/70 rounded-lg px-3.5 py-2 text-center min-w-[130px] backdrop-blur-sm">
-          <div id="abilityName" class="text-[11px] font-bold text-amber-300 uppercase">ADRENALINE</div>
-          <div id="abilityStatus" class="text-xs text-white mt-0.5">[□ / Q] READY</div>
+        <!-- P2 Center Alerts & Prompt -->
+        <div class="flex flex-col items-center gap-2">
+          <div id="p2Alert" class="opacity-0 transition-opacity duration-200 px-3 py-1 rounded bg-black/85 border border-red-600 text-red-300 text-xs font-bold tracking-wider text-center"></div>
+          <div id="p2Prompt" class="hidden px-3 py-1.5 rounded-lg bg-black/90 border border-amber-400 text-amber-200 text-xs font-bold tracking-wider">
+            [✕ / ENTER] INTERACT
+          </div>
+          <div id="p2DownedBanner" class="hidden px-4 py-2 rounded-xl bg-red-950/90 border-2 border-red-500 text-white text-xs sm:text-sm font-black tracking-widest text-center">
+            DOWNED! WAIT FOR PARTNER TO REVIVE!
+          </div>
+        </div>
+
+        <!-- P2 Bottom Vitals -->
+        <div class="flex items-end justify-between gap-2">
+          <div class="bg-black/75 border border-zinc-800 rounded-lg p-2 w-40 sm:w-48 space-y-1.5">
+            <div>
+              <div class="flex justify-between text-[9px] text-zinc-400">
+                <span>STAMINA</span><span id="p2CrouchTag" class="text-teal-400 hidden">CROUCH</span>
+              </div>
+              <div class="w-full h-1.5 bg-zinc-900 rounded-full overflow-hidden">
+                <div id="p2StaminaBar" class="h-full bg-rose-400 w-full"></div>
+              </div>
+            </div>
+            <div class="flex justify-between text-[9px] text-zinc-400">
+              <span>FLASHLIGHT [R2/L]</span><span id="p2LightTag" class="text-amber-300">ON</span>
+            </div>
+          </div>
+          <div class="bg-black/80 border border-red-800/70 rounded-lg px-2.5 py-1.5 text-center">
+            <div id="p2AbilityName" class="text-[9px] text-amber-300 font-bold uppercase">SPIRIT SENSE</div>
+            <div id="p2AbilityStatus" class="text-[11px] text-white font-bold">[△ / P] READY</div>
+          </div>
         </div>
       </div>
     </div>
   </div>
 
-  <!-- ==================== PAUSE / SETTINGS MODAL ==================== -->
-  <div id="pauseModal" class="fixed inset-0 z-40 hidden items-center justify-center bg-black/80 backdrop-blur-sm p-4">
-    <div class="w-full max-w-md bg-zinc-950 border border-red-800/70 rounded-2xl p-6 shadow-2xl space-y-4">
-      <h2 class="title-blood text-2xl font-bold text-center">PAUSED</h2>
-      <div class="space-y-3 text-xs text-zinc-300">
-        <div class="flex items-center justify-between">
-          <span>Master Volume</span>
-          <input id="pauseVolumeSlider" type="range" min="0" max="1" step="0.05" value="0.85" class="w-36 accent-red-600" />
-        </div>
-        <div class="flex items-center justify-between">
-          <span>Mouse / Stick Sensitivity</span>
-          <input id="sensSlider" type="range" min="0.4" max="2.5" step="0.1" value="1.0" class="w-36 accent-red-600" />
-        </div>
-        <div>
-          <label class="block text-zinc-400 mb-1">Optional Cloudflare Durable Objects WebSocket URL</label>
-          <input id="wsUrlInput" type="text" placeholder="wss://your-worker.workers.dev/room/" class="w-full bg-black border border-zinc-700 rounded-lg px-3 py-2 text-xs text-white outline-none focus:border-red-500" />
-        </div>
+  <!-- ==================== PAUSE MODAL ==================== -->
+  <div id="pauseModal" class="fixed inset-0 z-50 hidden items-center justify-center bg-black/80 backdrop-blur-sm p-4">
+    <div class="w-full max-w-sm bg-zinc-950 border border-red-800 rounded-2xl p-6 text-center space-y-4">
+      <h2 class="title-blood text-2xl font-black">PAUSED</h2>
+      <div class="flex items-center justify-between text-xs text-zinc-300">
+        <span>Horror Volume</span>
+        <input id="pauseVolSlider" type="range" min="0" max="1" step="0.05" value="0.9" class="w-36 accent-red-600" />
       </div>
-      <div class="flex flex-col gap-2 pt-2">
-        <button id="resumeBtn" class="horror-btn rounded-lg py-2.5 text-sm font-bold text-white">RESUME NIGHTMARE</button>
-        <button id="quitToMenuBtn" class="ghost-btn rounded-lg py-2.5 text-sm font-bold text-zinc-300">RETURN TO TITLE</button>
-      </div>
-    </div>
-  </div>
-
-  <!-- ==================== DOWNED / CURSED SCREEN ==================== -->
-  <div id="downedModal" class="fixed inset-0 z-40 hidden items-center justify-center bg-red-950/75 backdrop-blur-sm p-4">
-    <div class="w-full max-w-md bg-black/90 border border-red-600 rounded-2xl p-6 text-center space-y-4 shadow-2xl">
-      <h2 class="title-blood text-3xl font-black">YOU HAVE BEEN CURSED</h2>
-      <p id="downedMsg" class="text-xs sm:text-sm text-red-200">
-        Hanafukimi dragged your soul into the dark. Wait for a teammate to revive you, or fight back from the shrine.
-      </p>
       <div class="flex flex-col gap-2">
-        <button id="respawnBtn" class="horror-btn rounded-lg py-3 text-sm font-bold text-white">RESPAWN AT SHRINE</button>
-        <button id="downedMenuBtn" class="ghost-btn rounded-lg py-2.5 text-xs text-zinc-400">LEAVE VILLAGE</button>
+        <button id="resumeBtn" class="horror-btn rounded-lg py-2.5 text-sm font-bold text-white">RESUME ESCAPE</button>
+        <button id="quitBtn" class="ghost-btn rounded-lg py-2.5 text-sm font-bold text-zinc-300">RETURN TO TITLE</button>
       </div>
     </div>
   </div>
 
-  <!-- ==================== VICTORY SCREEN ==================== -->
-  <div id="victoryModal" class="fixed inset-0 z-50 hidden items-center justify-center bg-black/90 backdrop-blur-md p-4">
-    <div class="w-full max-w-lg bg-zinc-950 border border-amber-600/70 rounded-2xl p-8 text-center space-y-4 shadow-2xl">
-      <p class="title-jp text-xl text-amber-300">封印完了</p>
-      <h2 class="title-blood text-3xl sm:text-4xl font-black text-amber-400">THE CURSE OF HANAFUKIMI IS BROKEN... FOR NOW</h2>
-      <p class="text-sm text-zinc-300">
-        All 7 Cursed Ofuda Seals were burned in the sacred flame. The blood moon fades, and the survivors escape the fog—though a faint croaking rattle still echoes behind you.
-      </p>
-      <button id="victoryMenuBtn" class="horror-btn rounded-lg py-3 px-6 text-sm font-bold text-white">PLAY AGAIN</button>
+  <!-- ==================== GAME OVER / VICTORY MODAL ==================== -->
+  <div id="endModal" class="fixed inset-0 z-50 hidden items-center justify-center bg-black/90 backdrop-blur-md p-4">
+    <div class="w-full max-w-md bg-zinc-950 border border-red-700 rounded-2xl p-7 text-center space-y-4 shadow-2xl">
+      <p id="endJp" class="title-jp text-lg text-red-400">全滅</p>
+      <h2 id="endTitle" class="title-blood text-3xl font-black">CONSUMED BY HANAFUKIMI</h2>
+      <p id="endDesc" class="text-xs sm:text-sm text-zinc-300">The bloody ghosts dragged you into the darkness.</p>
+      <div class="flex flex-col gap-2 pt-2">
+        <button id="retryBtn" class="horror-btn rounded-lg py-3 text-sm font-bold text-white">TRY AGAIN</button>
+        <button id="endMenuBtn" class="ghost-btn rounded-lg py-2.5 text-xs text-zinc-400">TITLE SCREEN</button>
+      </div>
     </div>
   </div>
 
-  <!-- ==================== MAIN GAME MODULE ==================== -->
-  <script type="module">
-    // Optional Firebase Imports for Real-Time Multiplayer
-    import { initializeApp } from "https://www.gstatic.com/firebasejs/11.6.1/firebase-app.js";
-    import { getAuth, signInAnonymously, signInWithCustomToken } from "https://www.gstatic.com/firebasejs/11.6.1/firebase-auth.js";
-    import { getFirestore, doc, setDoc, getDoc, onSnapshot, updateDoc, collection } from "https://www.gstatic.com/firebasejs/11.6.1/firebase-firestore.js";
-
+  <script>
     // =========================================================================
-    // 1. CHARACTER DEFINITIONS & GLOBAL CONFIG
+    // 1. CHARACTER ROSTER
     // =========================================================================
     const CHARACTERS = {
       yayoi: {
-        id: 'yayoi', name: 'Yayoi', gender: 'Boy', role: 'Scout',
-        color: 0x7dd3fc, hex: '#7dd3fc',
-        walkSpeed: 5.2, sprintSpeed: 9.4, crouchSpeed: 2.8,
-        maxStamina: 135, staminaDrain: 18, staminaRegen: 16,
-        flashlightRange: 44, flashlightAngle: Math.PI / 4.8,
-        detectRadiusMult: 1.0, reviveSpeed: 1.0,
-        abilityName: 'Adrenaline Surge', abilityCooldown: 18
+        id: 'yayoi', name: 'Yayoi', tag: 'BOY • SCOUT',
+        color: 0x38bdf8, hex: '#38bdf8', hair: 0x111318, outfit: 0x1e293b, skirt: false,
+        walk: 5.5, sprint: 9.6, crouch: 3.0, maxStam: 130,
+        ability: 'Adrenaline Sprint', abilityDesc: 'Burst of speed + infinite stamina (5s)', cd: 16
       },
       fuki: {
-        id: 'fuki', name: 'Fuki', gender: 'Girl', role: 'Medium',
-        color: 0xfcd34d, hex: '#fcd34d',
-        walkSpeed: 4.8, sprintSpeed: 8.2, crouchSpeed: 2.7,
-        maxStamina: 100, staminaDrain: 22, staminaRegen: 14,
-        flashlightRange: 34, flashlightAngle: Math.PI / 4.2,
-        detectRadiusMult: 0.95, reviveSpeed: 1.1,
-        abilityName: 'Spirit Sense', abilityCooldown: 15
+        id: 'fuki', name: 'Fuki', tag: 'GIRL • MEDIUM',
+        color: 0xfbbf24, hex: '#fbbf24', hair: 0x0d0b10, outfit: 0x1e1b2e, skirt: true,
+        walk: 5.2, sprint: 8.8, crouch: 2.9, maxStam: 105,
+        ability: 'Spirit Sense', abilityDesc: 'Reveals all ghosts & seals through fog (6s)', cd: 15
       },
       hanami: {
-        id: 'hanami', name: 'Hanami', gender: 'Girl', role: 'Shadow',
-        color: 0x5eead4, hex: '#5eead4',
-        walkSpeed: 5.0, sprintSpeed: 8.5, crouchSpeed: 4.0,
-        maxStamina: 110, staminaDrain: 20, staminaRegen: 15,
-        flashlightRange: 30, flashlightAngle: Math.PI / 4.4,
-        detectRadiusMult: 0.58, reviveSpeed: 1.0,
-        abilityName: 'Shadow Cloak', abilityCooldown: 20
+        id: 'hanami', name: 'Hanami', tag: 'GIRL • SHADOW',
+        color: 0x2dd4bf, hex: '#2dd4bf', hair: 0x120c14, outfit: 0x2a1f2d, skirt: true, twinTails: true,
+        walk: 5.3, sprint: 9.0, crouch: 4.1, maxStam: 110,
+        ability: 'Shadow Cloak', abilityDesc: 'Ghosts lose aggro & ignore you (5s)', cd: 18
       },
       suzu: {
-        id: 'suzu', name: 'Suzu', gender: 'Girl', role: 'Shrine',
-        color: 0xfda4af, hex: '#fda4af',
-        walkSpeed: 4.9, sprintSpeed: 8.3, crouchSpeed: 2.7,
-        maxStamina: 105, staminaDrain: 21, staminaRegen: 14,
-        flashlightRange: 35, flashlightAngle: Math.PI / 4.0,
-        detectRadiusMult: 0.9, reviveSpeed: 2.0,
-        abilityName: 'Sacred Suzu Bell', abilityCooldown: 22
+        id: 'suzu', name: 'Suzu', tag: 'GIRL • SHRINE',
+        color: 0xfb7185, hex: '#fb7185', hair: 0x0f0d12, outfit: 0x991b1b, skirt: true, shrine: true,
+        walk: 5.2, sprint: 8.8, crouch: 2.9, maxStam: 110,
+        ability: 'Sacred Suzu Bell', abilityDesc: 'Loud chime stuns nearby ghosts (4s)', cd: 18
       }
     };
 
-    const APP_ID = typeof __app_id !== 'undefined' ? __app_id : 'hanafukimi-horror-v1';
-
     // =========================================================================
-    // 2. PURE WEB AUDIO API HORROR SOUND & BGM ENGINE
+    // 2. SUPER SCARY PROCEDURAL WEB AUDIO HORROR ENGINE
     // =========================================================================
-    class HorrorAudioEngine {
+    class NightmareAudio {
       constructor() {
         this.ctx = null;
-        this.masterGain = null;
-        this.isStarted = false;
-        this.volume = 0.85;
-        this.scareIntensity = 2; // 1 = EXTREME, 2 = NIGHTMARE
-        this.rattleTimer = 0;
-        this.heartbeatTimer = 0;
-        this.musicBoxTimer = 0;
-        this.waterphoneTimer = 0;
-        this.whisperTimer = 0;
-        this.stepTimer = 0;
-        this.droneOsc1 = null;
-        this.droneOsc2 = null;
+        this.master = null;
+        this.started = false;
+        this.volume = 0.9;
+        this.musicTimer = 0;
+        this.waterTimer = 4;
+        this.cryTimer = 1.5;
+        this.laughTimer = 2.5;
+        this.rattleTimer = 2.0;
+        this.hbTimer = 0;
+        this.hirajoshi = [587.33, 622.25, 783.99, 880.0, 932.33, 1174.66];
+        this.noteIdx = 0;
         this.droneFilter = null;
-        // Hirajoshi Japanese horror scale (D5, Eb5, G5, A5, Bb5, D6)
-        this.hirajoshi = [587.33, 622.25, 783.99, 880.00, 932.33, 1174.66];
-        this.melodyIdx = 0;
       }
 
       init() {
-        if (this.isStarted) {
+        if (this.started) {
           if (this.ctx && this.ctx.state === 'suspended') this.ctx.resume();
           return;
         }
         try {
-          const AudioCtx = window.AudioContext || window.webkitAudioContext;
-          this.ctx = new AudioCtx();
-          this.masterGain = this.ctx.createGain();
-          this.masterGain.gain.value = this.volume;
-          this.masterGain.connect(this.ctx.destination);
-          this.isStarted = true;
-          this.startSubDrone();
-          this.startRainAmbience();
-        } catch (e) {
-          console.warn('Web Audio init skipped:', e);
-        }
+          const AC = window.AudioContext || window.webkitAudioContext;
+          this.ctx = new AC();
+          this.master = this.ctx.createGain();
+          this.master.gain.value = this.volume;
+          this.master.connect(this.ctx.destination);
+          this.started = true;
+          this.startDrone();
+          this.startRain();
+        } catch (e) {}
       }
 
       setVolume(v) {
         this.volume = Math.max(0, Math.min(1, v));
-        if (this.masterGain && this.ctx) {
-          this.masterGain.gain.setTargetAtTime(this.volume, this.ctx.currentTime, 0.05);
-        }
+        if (this.master && this.ctx) this.master.gain.setTargetAtTime(this.volume, this.ctx.currentTime, 0.05);
       }
 
-      startSubDrone() {
+      startDrone() {
         const now = this.ctx.currentTime;
         this.droneFilter = this.ctx.createBiquadFilter();
         this.droneFilter.type = 'lowpass';
-        this.droneFilter.frequency.value = 110;
-        this.droneFilter.Q.value = 4.5;
+        this.droneFilter.frequency.value = 115;
+        this.droneFilter.Q.value = 5;
+        const g = this.ctx.createGain();
+        g.gain.value = 0.22;
 
-        const droneGain = this.ctx.createGain();
-        droneGain.gain.value = 0.24;
+        const o1 = this.ctx.createOscillator(); o1.type = 'sawtooth'; o1.frequency.value = 36.7;
+        const o2 = this.ctx.createOscillator(); o2.type = 'sine'; o2.frequency.value = 38.2;
+        const lfo = this.ctx.createOscillator(); lfo.frequency.value = 0.16;
+        const lfoG = this.ctx.createGain(); lfoG.gain.value = 48;
+        lfo.connect(lfoG); lfoG.connect(this.droneFilter.frequency);
 
-        this.droneOsc1 = this.ctx.createOscillator();
-        this.droneOsc1.type = 'sawtooth';
-        this.droneOsc1.frequency.value = 36.7; // D1
-
-        this.droneOsc2 = this.ctx.createOscillator();
-        this.droneOsc2.type = 'sine';
-        this.droneOsc2.frequency.value = 38.1; // Detuned eerie beat
-
-        // LFO for slow breathing dread
-        const lfo = this.ctx.createOscillator();
-        const lfoGain = this.ctx.createGain();
-        lfo.frequency.value = 0.14;
-        lfoGain.gain.value = 45;
-        lfo.connect(lfoGain);
-        lfoGain.connect(this.droneFilter.frequency);
-
-        this.droneOsc1.connect(this.droneFilter);
-        this.droneOsc2.connect(this.droneFilter);
-        this.droneFilter.connect(droneGain);
-        droneGain.connect(this.masterGain);
-
-        this.droneOsc1.start(now);
-        this.droneOsc2.start(now);
-        lfo.start(now);
+        o1.connect(this.droneFilter); o2.connect(this.droneFilter);
+        this.droneFilter.connect(g); g.connect(this.master);
+        o1.start(now); o2.start(now); lfo.start(now);
       }
 
-      startRainAmbience() {
-        const bufferSize = this.ctx.sampleRate * 2;
-        const buffer = this.ctx.createBuffer(1, bufferSize, this.ctx.sampleRate);
-        const data = buffer.getChannelData(0);
-        let b0 = 0, b1 = 0, b2 = 0;
-        for (let i = 0; i < bufferSize; i++) {
-          const white = Math.random() * 2 - 1;
-          b0 = 0.997 * b0 + white * 0.029;
-          b1 = 0.985 * b1 + white * 0.032;
-          b2 = 0.950 * b2 + white * 0.048;
-          data[i] = (b0 + b1 + b2 + white * 0.015) * 0.35;
+      startRain() {
+        const len = this.ctx.sampleRate * 2;
+        const buf = this.ctx.createBuffer(1, len, this.ctx.sampleRate);
+        const d = buf.getChannelData(0);
+        let b0 = 0, b1 = 0;
+        for (let i = 0; i < len; i++) {
+          const w = Math.random() * 2 - 1;
+          b0 = 0.996 * b0 + w * 0.03;
+          b1 = 0.98 * b1 + w * 0.04;
+          d[i] = (b0 + b1 + w * 0.02) * 0.35;
         }
-        const noise = this.ctx.createBufferSource();
-        noise.buffer = buffer;
-        noise.loop = true;
-
-        const filter = this.ctx.createBiquadFilter();
-        filter.type = 'bandpass';
-        filter.frequency.value = 1100;
-        filter.Q.value = 0.6;
-
-        const gain = this.ctx.createGain();
-        gain.gain.value = 0.14;
-
-        noise.connect(filter);
-        filter.connect(gain);
-        gain.connect(this.masterGain);
-        noise.start();
+        const src = this.ctx.createBufferSource(); src.buffer = buf; src.loop = true;
+        const bp = this.ctx.createBiquadFilter(); bp.type = 'bandpass'; bp.frequency.value = 1050;
+        const g = this.ctx.createGain(); g.gain.value = 0.13;
+        src.connect(bp); bp.connect(g); g.connect(this.master);
+        src.start();
       }
 
-      // Haunting detuned Japanese music box note
-      playMusicBoxNote(horrorLevel) {
-        if (!this.isStarted) return;
+      playMusicBox(intensity) {
+        if (!this.started) return;
         const now = this.ctx.currentTime;
-        const baseFreq = this.hirajoshi[this.melodyIdx % this.hirajoshi.length];
-        this.melodyIdx += Math.random() < 0.7 ? 1 : 2;
-        // Tape warble detune increases with horror level
-        const detune = (Math.random() - 0.5) * (12 + horrorLevel * 10);
-
-        const osc = this.ctx.createOscillator();
-        const gain = this.ctx.createGain();
-        osc.type = 'triangle';
-        osc.frequency.setValueAtTime(baseFreq, now);
-        osc.detune.setValueAtTime(detune, now);
-        osc.detune.linearRampToValueAtTime(detune - 25, now + 1.8);
-
-        gain.gain.setValueAtTime(0.0001, now);
-        gain.gain.linearRampToValueAtTime(0.08, now + 0.015);
-        gain.gain.exponentialRampToValueAtTime(0.0001, now + 2.4);
-
-        osc.connect(gain);
-        gain.connect(this.masterGain);
-        osc.start(now);
-        osc.stop(now + 2.5);
+        const f = this.hirajoshi[this.noteIdx % this.hirajoshi.length];
+        this.noteIdx += Math.random() < 0.7 ? 1 : 2;
+        const o = this.ctx.createOscillator();
+        const g = this.ctx.createGain();
+        o.type = 'triangle';
+        o.frequency.setValueAtTime(f, now);
+        o.detune.setValueAtTime((Math.random() - 0.5) * (18 + intensity * 12), now);
+        o.detune.linearRampToValueAtTime(-35, now + 2.0);
+        g.gain.setValueAtTime(0.0001, now);
+        g.gain.linearRampToValueAtTime(0.075, now + 0.015);
+        g.gain.exponentialRampToValueAtTime(0.0001, now + 2.3);
+        o.connect(g); g.connect(this.master);
+        o.start(now); o.stop(now + 2.4);
       }
 
-      // Inharmonic Horror Waterphone / Screeching String
-      playWaterphone(horrorLevel) {
-        if (!this.isStarted) return;
+      playWaterphone(intensity) {
+        if (!this.started) return;
         const now = this.ctx.currentTime;
-        const carrier = this.ctx.createOscillator();
-        const mod = this.ctx.createOscillator();
-        const modGain = this.ctx.createGain();
-        const outGain = this.ctx.createGain();
-        const panner = this.ctx.createStereoPanner();
-
-        const startFreq = 420 + Math.random() * 680;
-        carrier.type = 'sine';
-        carrier.frequency.setValueAtTime(startFreq, now);
-        carrier.frequency.exponentialRampToValueAtTime(startFreq * (Math.random() < 0.5 ? 1.45 : 0.65), now + 3.2);
-
-        mod.type = 'sine';
-        mod.frequency.value = startFreq * 2.73; // Inharmonic metallic ratio
-        modGain.gain.value = 180 + horrorLevel * 45;
-
-        panner.pan.value = (Math.random() * 2 - 1) * 0.85;
-
-        outGain.gain.setValueAtTime(0.0001, now);
-        outGain.gain.linearRampToValueAtTime(0.075 * this.scareIntensity * 0.65, now + 0.9);
-        outGain.gain.exponentialRampToValueAtTime(0.0001, now + 3.6);
-
-        mod.connect(modGain);
-        modGain.connect(carrier.frequency);
-        carrier.connect(outGain);
-        outGain.connect(panner);
-        panner.connect(this.masterGain);
-
-        carrier.start(now);
-        mod.start(now);
-        carrier.stop(now + 3.7);
-        mod.stop(now + 3.7);
+        const c = this.ctx.createOscillator(), m = this.ctx.createOscillator();
+        const mg = this.ctx.createGain(), og = this.ctx.createGain();
+        const pan = this.ctx.createStereoPanner();
+        const f = 460 + Math.random() * 700;
+        c.frequency.setValueAtTime(f, now);
+        c.frequency.exponentialRampToValueAtTime(f * (Math.random() < 0.5 ? 1.5 : 0.62), now + 3.0);
+        m.frequency.value = f * 2.71;
+        mg.gain.value = 190 + intensity * 55;
+        pan.pan.value = (Math.random() * 2 - 1) * 0.8;
+        og.gain.setValueAtTime(0.0001, now);
+        og.gain.linearRampToValueAtTime(0.085, now + 0.7);
+        og.gain.exponentialRampToValueAtTime(0.0001, now + 3.4);
+        m.connect(mg); mg.connect(c.frequency);
+        c.connect(og); og.connect(pan); pan.connect(this.master);
+        c.start(now); m.start(now); c.stop(now + 3.5); m.stop(now + 3.5);
       }
 
-      // Signature J-Horror Ju-On Death Rattle (Croaking Throat Clicks) panned in 3D
-      playDeathRattle(pan, distance) {
-        if (!this.isStarted) return;
-        const vol = Math.max(0.02, Math.min(0.45, (1 - distance / 34) * 0.45));
+      // Eerie Trembling Ghost Crying & Sobbing (Crying Corner Ghosts)
+      playGhostCry(dist, panVal = 0) {
+        if (!this.started || dist > 36) return;
+        const vol = Math.max(0.02, Math.min(0.42, (1 - dist / 36) * 0.42));
         const now = this.ctx.currentTime;
-        const panner = this.ctx.createStereoPanner();
-        panner.pan.value = Math.max(-1, Math.min(1, pan));
-        panner.connect(this.masterGain);
+        const pan = this.ctx.createStereoPanner();
+        pan.pan.value = Math.max(-1, Math.min(1, panVal));
+        pan.connect(this.master);
 
-        // Rapid burst of 5-9 guttural woody clicks
-        const clicks = 5 + Math.floor(Math.random() * 5);
-        for (let i = 0; i < clicks; i++) {
-          const t = now + i * (0.055 + Math.random() * 0.02);
-          const osc = this.ctx.createOscillator();
-          const filter = this.ctx.createBiquadFilter();
+        // 2-3 trembling sobs
+        const sobs = 2 + Math.floor(Math.random() * 2);
+        for (let i = 0; i < sobs; i++) {
+          const t = now + i * 0.55;
+          const o = this.ctx.createOscillator();
+          const vib = this.ctx.createOscillator();
+          const vibG = this.ctx.createGain();
+          const bp = this.ctx.createBiquadFilter();
           const g = this.ctx.createGain();
 
-          osc.type = 'sawtooth';
-          osc.frequency.setValueAtTime(78 + Math.random() * 26, t);
-          osc.frequency.exponentialRampToValueAtTime(42, t + 0.04);
+          o.type = 'sawtooth';
+          const startF = 520 + Math.random() * 140;
+          o.frequency.setValueAtTime(startF, t);
+          o.frequency.exponentialRampToValueAtTime(startF * 0.68, t + 0.48);
 
-          filter.type = 'bandpass';
-          filter.frequency.value = 380 + Math.random() * 140;
-          filter.Q.value = 6.0;
+          vib.frequency.value = 7.5;
+          vibG.gain.value = 18;
+          vib.connect(vibG); vibG.connect(o.frequency);
 
+          bp.type = 'bandpass'; bp.frequency.value = 950; bp.Q.value = 5.5;
+          g.gain.setValueAtTime(0.0001, t);
+          g.gain.linearRampToValueAtTime(vol, t + 0.08);
+          g.gain.exponentialRampToValueAtTime(0.0001, t + 0.5);
+
+          o.connect(bp); bp.connect(g); g.connect(pan);
+          o.start(t); vib.start(t); o.stop(t + 0.52); vib.stop(t + 0.52);
+        }
+      }
+
+      // Creepy Echoing Ghost Laughing & Giggling (Laughing Path Ghosts)
+      playGhostLaugh(dist, panVal = 0) {
+        if (!this.started || dist > 40) return;
+        const vol = Math.max(0.02, Math.min(0.44, (1 - dist / 40) * 0.44));
+        const now = this.ctx.currentTime;
+        const pan = this.ctx.createStereoPanner();
+        pan.pan.value = Math.max(-1, Math.min(1, panVal));
+        pan.connect(this.master);
+
+        // "He-he-he-ha-ha!" staccato pitch-dropping syllables
+        const syllables = 5 + Math.floor(Math.random() * 3);
+        for (let i = 0; i < syllables; i++) {
+          const t = now + i * 0.17;
+          const o = this.ctx.createOscillator();
+          const bp = this.ctx.createBiquadFilter();
+          const g = this.ctx.createGain();
+
+          o.type = 'sawtooth';
+          const baseF = 880 - i * 65 + (Math.random() - 0.5) * 40;
+          o.frequency.setValueAtTime(baseF, t);
+          o.frequency.exponentialRampToValueAtTime(baseF * 0.78, t + 0.13);
+
+          bp.type = 'bandpass'; bp.frequency.value = 1400 - i * 90; bp.Q.value = 6.5;
+          g.gain.setValueAtTime(0.0001, t);
+          g.gain.linearRampToValueAtTime(vol, t + 0.02);
+          g.gain.exponentialRampToValueAtTime(0.0001, t + 0.14);
+
+          o.connect(bp); bp.connect(g); g.connect(pan);
+          o.start(t); o.stop(t + 0.15);
+        }
+      }
+
+      // Ju-On Throat Death Rattle (Bloody Floor Crawlers)
+      playDeathRattle(dist, panVal = 0) {
+        if (!this.started || dist > 30) return;
+        const vol = Math.max(0.02, Math.min(0.45, (1 - dist / 30) * 0.45));
+        const now = this.ctx.currentTime;
+        const pan = this.ctx.createStereoPanner();
+        pan.pan.value = Math.max(-1, Math.min(1, panVal));
+        pan.connect(this.master);
+
+        const clicks = 6 + Math.floor(Math.random() * 5);
+        for (let i = 0; i < clicks; i++) {
+          const t = now + i * (0.052 + Math.random() * 0.018);
+          const o = this.ctx.createOscillator();
+          const bp = this.ctx.createBiquadFilter();
+          const g = this.ctx.createGain();
+          o.type = 'sawtooth';
+          o.frequency.setValueAtTime(80 + Math.random() * 25, t);
+          o.frequency.exponentialRampToValueAtTime(40, t + 0.04);
+          bp.type = 'bandpass'; bp.frequency.value = 420; bp.Q.value = 6;
           g.gain.setValueAtTime(0.0001, t);
           g.gain.linearRampToValueAtTime(vol, t + 0.006);
           g.gain.exponentialRampToValueAtTime(0.0001, t + 0.045);
-
-          osc.connect(filter);
-          filter.connect(g);
-          g.connect(panner);
-
-          osc.start(t);
-          osc.stop(t + 0.05);
+          o.connect(bp); bp.connect(g); g.connect(pan);
+          o.start(t); o.stop(t + 0.05);
         }
       }
 
-      // Spatial Ghostly Whisper
-      playWhisper(pan = 0) {
-        if (!this.isStarted) return;
+      // Bone Crack (Corner Ghost 180-degree Head Snap)
+      playBoneCrack() {
+        if (!this.started) return;
         const now = this.ctx.currentTime;
-        const len = this.ctx.sampleRate * 1.1;
+        const len = Math.floor(this.ctx.sampleRate * 0.12);
         const buf = this.ctx.createBuffer(1, len, this.ctx.sampleRate);
         const d = buf.getChannelData(0);
-        for (let i = 0; i < len; i++) d[i] = (Math.random() * 2 - 1);
-
-        const src = this.ctx.createBufferSource();
-        src.buffer = buf;
-
-        const f1 = this.ctx.createBiquadFilter();
-        f1.type = 'bandpass';
-        f1.frequency.setValueAtTime(1600, now);
-        f1.frequency.linearRampToValueAtTime(950, now + 1.0);
-        f1.Q.value = 9;
-
-        const g = this.ctx.createGain();
-        g.gain.setValueAtTime(0.0001, now);
-        g.gain.linearRampToValueAtTime(0.18, now + 0.25);
-        g.gain.exponentialRampToValueAtTime(0.0001, now + 1.05);
-
-        const panner = this.ctx.createStereoPanner();
-        panner.pan.value = Math.max(-1, Math.min(1, pan));
-
-        src.connect(f1);
-        f1.connect(g);
-        g.connect(panner);
-        panner.connect(this.masterGain);
+        for (let i = 0; i < len; i++) d[i] = (Math.random() * 2 - 1) * Math.exp(-i / (len * 0.18));
+        const src = this.ctx.createBufferSource(); src.buffer = buf;
+        const hp = this.ctx.createBiquadFilter(); hp.type = 'highpass'; hp.frequency.value = 1100;
+        const g = this.ctx.createGain(); g.gain.value = 0.7;
+        src.connect(hp); hp.connect(g); g.connect(this.master);
         src.start(now);
       }
 
-      // Thunder Boom
       playThunder() {
-        if (!this.isStarted) return;
+        if (!this.started) return;
         const now = this.ctx.currentTime;
-        const len = this.ctx.sampleRate * 2.5;
+        const len = this.ctx.sampleRate * 2.2;
         const buf = this.ctx.createBuffer(1, len, this.ctx.sampleRate);
         const d = buf.getChannelData(0);
-        for (let i = 0; i < len; i++) d[i] = (Math.random() * 2 - 1) * Math.exp(-i / (this.ctx.sampleRate * 0.9));
-
-        const src = this.ctx.createBufferSource();
-        src.buffer = buf;
-
-        const lp = this.ctx.createBiquadFilter();
-        lp.type = 'lowpass';
-        lp.frequency.setValueAtTime(220, now);
-        lp.frequency.exponentialRampToValueAtTime(45, now + 2.2);
-
-        const g = this.ctx.createGain();
-        g.gain.setValueAtTime(0.55, now);
-        g.gain.exponentialRampToValueAtTime(0.001, now + 2.4);
-
-        src.connect(lp);
-        lp.connect(g);
-        g.connect(this.masterGain);
+        for (let i = 0; i < len; i++) d[i] = (Math.random() * 2 - 1) * Math.exp(-i / (this.ctx.sampleRate * 0.8));
+        const src = this.ctx.createBufferSource(); src.buffer = buf;
+        const lp = this.ctx.createBiquadFilter(); lp.type = 'lowpass';
+        lp.frequency.setValueAtTime(240, now); lp.frequency.exponentialRampToValueAtTime(45, now + 2.0);
+        const g = this.ctx.createGain(); g.gain.setValueAtTime(0.55, now); g.gain.exponentialRampToValueAtTime(0.001, now + 2.1);
+        src.connect(lp); lp.connect(g); g.connect(this.master);
         src.start(now);
       }
 
-      // Lub-Dub Heartbeat
       playHeartbeat(intensity) {
-        if (!this.isStarted) return;
+        if (!this.started) return;
         const now = this.ctx.currentTime;
-        const beat = (offset, amp) => {
-          const osc = this.ctx.createOscillator();
-          const g = this.ctx.createGain();
-          osc.type = 'sine';
-          osc.frequency.setValueAtTime(62, now + offset);
-          osc.frequency.exponentialRampToValueAtTime(28, now + offset + 0.14);
-          g.gain.setValueAtTime(0.001, now + offset);
-          g.gain.linearRampToValueAtTime(amp, now + offset + 0.02);
-          g.gain.exponentialRampToValueAtTime(0.001, now + offset + 0.18);
-          osc.connect(g);
-          g.connect(this.masterGain);
-          osc.start(now + offset);
-          osc.stop(now + offset + 0.2);
+        const beat = (off, amp) => {
+          const o = this.ctx.createOscillator(), g = this.ctx.createGain();
+          o.frequency.setValueAtTime(60, now + off); o.frequency.exponentialRampToValueAtTime(28, now + off + 0.14);
+          g.gain.setValueAtTime(0.001, now + off); g.gain.linearRampToValueAtTime(amp, now + off + 0.02);
+          g.gain.exponentialRampToValueAtTime(0.001, now + off + 0.17);
+          o.connect(g); g.connect(this.master); o.start(now + off); o.stop(now + off + 0.19);
         };
-        const vol = 0.12 + intensity * 0.35;
-        beat(0, vol);
-        beat(0.18, vol * 0.72);
+        const v = 0.14 + intensity * 0.36;
+        beat(0, v); beat(0.18, v * 0.7);
       }
 
-      // Footsteps
-      playFootstep(surface = 'mud', quiet = false) {
-        if (!this.isStarted) return;
-        const now = this.ctx.currentTime;
-        const osc = this.ctx.createOscillator();
-        const g = this.ctx.createGain();
-        osc.type = surface === 'tile' ? 'triangle' : 'sine';
-        osc.frequency.setValueAtTime(surface === 'tile' ? 240 : surface === 'wood' ? 140 : 85, now);
-        osc.frequency.exponentialRampToValueAtTime(35, now + 0.06);
-        const vol = quiet ? 0.04 : 0.12;
-        g.gain.setValueAtTime(vol, now);
-        g.gain.exponentialRampToValueAtTime(0.001, now + 0.07);
-        osc.connect(g);
-        g.connect(this.masterGain);
-        osc.start(now);
-        osc.stop(now + 0.08);
-      }
-
-      // Sacred Suzu Bell Chime
       playSuzuBell() {
-        if (!this.isStarted) return;
+        if (!this.started) return;
         const now = this.ctx.currentTime;
-        [1046.5, 1568, 2217.5, 3136].forEach((freq, i) => {
-          const osc = this.ctx.createOscillator();
-          const g = this.ctx.createGain();
-          osc.type = 'sine';
-          osc.frequency.value = freq;
-          g.gain.setValueAtTime(0.22 / (i + 1), now);
-          g.gain.exponentialRampToValueAtTime(0.0001, now + 2.4);
-          osc.connect(g);
-          g.connect(this.masterGain);
-          osc.start(now);
-          osc.stop(now + 2.5);
+        [1046.5, 1568, 2217.5, 3136].forEach((f, i) => {
+          const o = this.ctx.createOscillator(), g = this.ctx.createGain();
+          o.frequency.value = f;
+          g.gain.setValueAtTime(0.24 / (i + 1), now);
+          g.gain.exponentialRampToValueAtTime(0.0001, now + 2.2);
+          o.connect(g); g.connect(this.master); o.start(now); o.stop(now + 2.3);
         });
       }
 
-      // Flashlight Click
       playClick() {
-        if (!this.isStarted) return;
+        if (!this.started) return;
         const now = this.ctx.currentTime;
-        const osc = this.ctx.createOscillator();
-        const g = this.ctx.createGain();
-        osc.type = 'square';
-        osc.frequency.setValueAtTime(900, now);
-        osc.frequency.exponentialRampToValueAtTime(200, now + 0.025);
-        g.gain.setValueAtTime(0.08, now);
-        g.gain.exponentialRampToValueAtTime(0.001, now + 0.03);
-        osc.connect(g);
-        g.connect(this.masterGain);
-        osc.start(now);
-        osc.stop(now + 0.035);
+        const o = this.ctx.createOscillator(), g = this.ctx.createGain();
+        o.type = 'square'; o.frequency.setValueAtTime(850, now); o.frequency.exponentialRampToValueAtTime(220, now + 0.025);
+        g.gain.setValueAtTime(0.08, now); g.gain.exponentialRampToValueAtTime(0.001, now + 0.03);
+        o.connect(g); g.connect(this.master); o.start(now); o.stop(now + 0.035);
       }
 
-      // Ear-Piercing Multi-Layered Jumpscare Scream!
       playJumpscareScream() {
-        if (!this.isStarted) this.init();
+        if (!this.started) this.init();
         if (!this.ctx) return;
         const now = this.ctx.currentTime;
 
-        // 1. Distorted Metallic Sub Slam
-        const sub = this.ctx.createOscillator();
-        const subG = this.ctx.createGain();
-        sub.type = 'sawtooth';
-        sub.frequency.setValueAtTime(140, now);
-        sub.frequency.exponentialRampToValueAtTime(28, now + 1.2);
-        subG.gain.setValueAtTime(0.85, now);
-        subG.gain.exponentialRampToValueAtTime(0.001, now + 1.4);
-        sub.connect(subG);
-        subG.connect(this.masterGain);
-        sub.start(now);
-        sub.stop(now + 1.45);
+        const sub = this.ctx.createOscillator(), sg = this.ctx.createGain();
+        sub.type = 'sawtooth'; sub.frequency.setValueAtTime(150, now); sub.frequency.exponentialRampToValueAtTime(26, now + 1.2);
+        sg.gain.setValueAtTime(0.88, now); sg.gain.exponentialRampToValueAtTime(0.001, now + 1.35);
+        sub.connect(sg); sg.connect(this.master); sub.start(now); sub.stop(now + 1.4);
 
-        // 2. Dissonant Banshee FM Shriek
-        [720, 768, 1140].forEach((f) => {
-          const c = this.ctx.createOscillator();
-          const m = this.ctx.createOscillator();
-          const mg = this.ctx.createGain();
-          const og = this.ctx.createGain();
-          c.type = 'sawtooth';
-          c.frequency.setValueAtTime(f, now);
-          c.frequency.linearRampToValueAtTime(f * 1.38, now + 0.35);
-          c.frequency.exponentialRampToValueAtTime(f * 0.55, now + 1.5);
-
-          m.frequency.value = 48;
-          mg.gain.value = 260;
-
-          og.gain.setValueAtTime(0.32, now);
-          og.gain.exponentialRampToValueAtTime(0.001, now + 1.55);
-
-          m.connect(mg);
-          mg.connect(c.frequency);
-          c.connect(og);
-          og.connect(this.masterGain);
-          c.start(now);
-          m.start(now);
-          c.stop(now + 1.6);
-          m.stop(now + 1.6);
+        [740, 792, 1180].forEach(f => {
+          const c = this.ctx.createOscillator(), m = this.ctx.createOscillator();
+          const mg = this.ctx.createGain(), og = this.ctx.createGain();
+          c.type = 'sawtooth'; c.frequency.setValueAtTime(f, now);
+          c.frequency.linearRampToValueAtTime(f * 1.42, now + 0.3);
+          c.frequency.exponentialRampToValueAtTime(f * 0.52, now + 1.45);
+          m.frequency.value = 52; mg.gain.value = 280;
+          og.gain.setValueAtTime(0.34, now); og.gain.exponentialRampToValueAtTime(0.001, now + 1.5);
+          m.connect(mg); mg.connect(c.frequency); c.connect(og); og.connect(this.master);
+          c.start(now); m.start(now); c.stop(now + 1.55); m.stop(now + 1.55);
         });
 
-        // 3. Harsh White Noise Burst
-        const len = this.ctx.sampleRate * 1.3;
+        const len = this.ctx.sampleRate * 1.2;
         const buf = this.ctx.createBuffer(1, len, this.ctx.sampleRate);
         const d = buf.getChannelData(0);
-        for (let i = 0; i < len; i++) d[i] = (Math.random() * 2 - 1);
-        const ns = this.ctx.createBufferSource();
-        ns.buffer = buf;
-        const ng = this.ctx.createGain();
-        ng.gain.setValueAtTime(0.5, now);
-        ng.gain.exponentialRampToValueAtTime(0.001, now + 1.25);
-        ns.connect(ng);
-        ng.connect(this.masterGain);
-        ns.start(now);
+        for (let i = 0; i < len; i++) d[i] = Math.random() * 2 - 1;
+        const ns = this.ctx.createBufferSource(); ns.buffer = buf;
+        const ng = this.ctx.createGain(); ng.gain.setValueAtTime(0.52, now); ng.gain.exponentialRampToValueAtTime(0.001, now + 1.2);
+        ns.connect(ng); ng.connect(this.master); ns.start(now);
       }
 
-      update(dt, ghostDist, ghostPan, horrorLevel) {
-        if (!this.isStarted) return;
-
-        // Scale sub-drone filter with horror level & proximity
+      update(dt, minGhostDist, closestCry, closestLaugh, closestCrawler, sealsBroken) {
+        if (!this.started) return;
+        const intensity = sealsBroken + 1;
         if (this.droneFilter) {
-          const prox = Math.max(0, 1 - ghostDist / 35);
-          this.droneFilter.frequency.setTargetAtTime(90 + horrorLevel * 18 + prox * 220, this.ctx.currentTime, 0.2);
+          const prox = Math.max(0, 1 - minGhostDist / 30);
+          this.droneFilter.frequency.setTargetAtTime(95 + intensity * 20 + prox * 230, this.ctx.currentTime, 0.2);
         }
 
-        // Music box intervals
-        this.musicBoxTimer -= dt;
-        if (this.musicBoxTimer <= 0) {
-          this.playMusicBoxNote(horrorLevel);
-          this.musicBoxTimer = Math.max(0.45, 2.2 - horrorLevel * 0.2 + Math.random() * 1.4);
+        this.musicTimer -= dt;
+        if (this.musicTimer <= 0) {
+          this.playMusicBox(intensity);
+          this.musicTimer = Math.max(0.45, 2.0 - intensity * 0.22 + Math.random() * 1.1);
         }
 
-        // Waterphone / Screeching strings
-        this.waterphoneTimer -= dt;
-        if (this.waterphoneTimer <= 0) {
-          this.playWaterphone(horrorLevel);
-          this.waterphoneTimer = Math.max(4.5, 13 - horrorLevel * 1.1 + Math.random() * 6);
+        this.waterTimer -= dt;
+        if (this.waterTimer <= 0) {
+          this.playWaterphone(intensity);
+          this.waterTimer = Math.max(4.5, 11 - intensity * 1.0 + Math.random() * 5);
         }
 
-        // Spatial Death Rattle when ghost is within 32m
+        // Spatial Crying from nearest Crying Corner Ghost
+        this.cryTimer -= dt;
+        if (closestCry.dist < 34 && this.cryTimer <= 0) {
+          this.playGhostCry(closestCry.dist, closestCry.pan);
+          this.cryTimer = Math.max(1.4, (closestCry.dist / 10) + Math.random() * 1.6);
+        }
+
+        // Spatial Laughing from nearest Laughing Path Ghost
+        this.laughTimer -= dt;
+        if (closestLaugh.dist < 38 && this.laughTimer <= 0) {
+          this.playGhostLaugh(closestLaugh.dist, closestLaugh.pan);
+          this.laughTimer = Math.max(1.6, (closestLaugh.dist / 11) + Math.random() * 1.8);
+        }
+
+        // Spatial Death Rattle from nearest Crawler
         this.rattleTimer -= dt;
-        if (ghostDist < 32 && this.rattleTimer <= 0) {
-          this.playDeathRattle(ghostPan, ghostDist);
-          this.rattleTimer = Math.max(0.85, (ghostDist / 12) + Math.random() * 1.2);
+        if (closestCrawler.dist < 28 && this.rattleTimer <= 0) {
+          this.playDeathRattle(closestCrawler.dist, closestCrawler.pan);
+          this.rattleTimer = Math.max(0.9, (closestCrawler.dist / 10) + Math.random() * 1.2);
         }
 
-        // Accelerating Heartbeat when ghost is within 26m
-        this.heartbeatTimer -= dt;
-        if (ghostDist < 26 && this.heartbeatTimer <= 0) {
-          const intensity = Math.max(0, 1 - ghostDist / 26);
-          this.playHeartbeat(intensity);
-          this.heartbeatTimer = Math.max(0.36, 1.05 - intensity * 0.68);
+        // Accelerating Heartbeat
+        this.hbTimer -= dt;
+        if (minGhostDist < 22 && this.hbTimer <= 0) {
+          const prox = Math.max(0, 1 - minGhostDist / 22);
+          this.playHeartbeat(prox);
+          this.hbTimer = Math.max(0.34, 1.0 - prox * 0.65);
         }
       }
     }
 
-    const audio = new HorrorAudioEngine();
+    const audio = new NightmareAudio();
 
     // =========================================================================
-    // 3. PROCEDURAL CANVAS TEXTURES (ZERO EXTERNAL IMAGE DEPENDENCIES)
+    // 3. PROCEDURAL BLOODY TEXTURES & PER-PLAYER JUMPSCARE RENDERER
     // =========================================================================
+    function createBloodyGhostFaceTexture(variant = 0) {
+      const c = document.createElement('canvas');
+      c.width = 256; c.height = 256;
+      const ctx = c.getContext('2d');
+
+      // Corpse-pale blue-white skin
+      ctx.fillStyle = variant % 2 === 0 ? '#d8e0e6' : '#cfd6dc';
+      ctx.fillRect(0, 0, 256, 256);
+
+      // Sunken bruised eye sockets
+      ctx.fillStyle = '#09070b';
+      ctx.beginPath(); ctx.ellipse(84, 102, 24, 18, -0.1, 0, Math.PI * 2); ctx.fill();
+      ctx.beginPath(); ctx.ellipse(172, 102, 24, 18, 0.1, 0, Math.PI * 2); ctx.fill();
+
+      // Piercing glowing blood-red pupils
+      ctx.fillStyle = '#ff0000';
+      ctx.shadowColor = '#ff0000'; ctx.shadowBlur = 18;
+      ctx.beginPath(); ctx.arc(84, 102, 7, 0, Math.PI * 2); ctx.fill();
+      ctx.beginPath(); ctx.arc(172, 102, 7, 0, Math.PI * 2); ctx.fill();
+      ctx.shadowBlur = 0;
+
+      // Heavy dripping crimson blood tears down cheeks
+      ctx.fillStyle = '#990000';
+      [74, 86, 96, 162, 174, 184].forEach((x, i) => {
+        const len = 55 + (i % 3) * 32;
+        ctx.fillRect(x, 114, 5 + (i % 2) * 2, len);
+        ctx.beginPath(); ctx.arc(x + 3, 114 + len, 4.5, 0, Math.PI * 2); ctx.fill();
+      });
+
+      // Smeared blood around huge gaping screaming black mouth
+      ctx.fillStyle = 'rgba(155, 0, 0, 0.85)';
+      ctx.beginPath(); ctx.ellipse(128, 186, 44, 52, 0, 0, Math.PI * 2); ctx.fill();
+      ctx.fillStyle = '#050000';
+      ctx.beginPath(); ctx.ellipse(128, 186, 30, 44, 0, 0, Math.PI * 2); ctx.fill();
+
+      // Blood splatters across forehead & chin
+      ctx.fillStyle = 'rgba(130, 0, 0, 0.75)';
+      for (let i = 0; i < 18; i++) {
+        ctx.beginPath();
+        ctx.arc(30 + Math.random() * 196, 20 + Math.random() * 216, 2 + Math.random() * 6, 0, Math.PI * 2);
+        ctx.fill();
+      }
+
+      // Tangled pitch-black hair strands hanging over face
+      ctx.strokeStyle = '#070609'; ctx.lineWidth = 7;
+      for (let i = 0; i < 14; i++) {
+        const x = 36 + i * 14;
+        ctx.beginPath();
+        ctx.moveTo(x, 0);
+        ctx.quadraticCurveTo(x + (Math.random() - 0.5) * 26, 128, x + (Math.random() - 0.5) * 20, 256);
+        ctx.stroke();
+      }
+      return new THREE.CanvasTexture(c);
+    }
+
+    function createBloodyGownTexture() {
+      const c = document.createElement('canvas');
+      c.width = 256; c.height = 256;
+      const ctx = c.getContext('2d');
+      ctx.fillStyle = '#d6d2cc';
+      ctx.fillRect(0, 0, 256, 256);
+      // Heavy blood stains on chest, hem, and smears
+      ctx.fillStyle = 'rgba(130, 0, 0, 0.82)';
+      ctx.beginPath(); ctx.ellipse(128, 85, 55, 40, 0.2, 0, Math.PI * 2); ctx.fill();
+      ctx.fillStyle = 'rgba(95, 0, 0, 0.75)';
+      ctx.fillRect(0, 210, 256, 46);
+      for (let i = 0; i < 30; i++) {
+        ctx.fillStyle = 'rgba(120, 0, 0, 0.65)';
+        ctx.fillRect(Math.random() * 256, 80 + Math.random() * 150, 4 + Math.random() * 8, 25 + Math.random() * 45);
+      }
+      return new THREE.CanvasTexture(c);
+    }
+
     function createGroundTexture() {
       const c = document.createElement('canvas');
       c.width = 256; c.height = 256;
       const ctx = c.getContext('2d');
-      ctx.fillStyle = '#141210';
+      ctx.fillStyle = '#151210';
       ctx.fillRect(0, 0, 256, 256);
-      for (let i = 0; i < 3500; i++) {
-        ctx.fillStyle = Math.random() < 0.5 ? 'rgba(35,30,24,0.4)' : 'rgba(8,7,6,0.5)';
+      for (let i = 0; i < 3200; i++) {
+        ctx.fillStyle = Math.random() < 0.5 ? 'rgba(38,32,26,0.45)' : 'rgba(8,6,5,0.55)';
         ctx.fillRect(Math.random() * 256, Math.random() * 256, 3, 3);
       }
       const tex = new THREE.CanvasTexture(c);
       tex.wrapS = tex.wrapT = THREE.RepeatWrapping;
-      tex.repeat.set(36, 36);
+      tex.repeat.set(38, 38);
       return tex;
     }
 
@@ -1033,10 +889,9 @@
           ctx.fillRect(x * s, y * s, s, s);
         }
       }
-      // Grime & blood stains
-      ctx.fillStyle = 'rgba(90, 0, 0, 0.35)';
-      ctx.beginPath(); ctx.arc(110, 140, 38, 0, Math.PI * 2); ctx.fill();
-      ctx.fillStyle = 'rgba(0, 0, 0, 0.35)';
+      ctx.fillStyle = 'rgba(125, 0, 0, 0.52)';
+      ctx.beginPath(); ctx.arc(120, 140, 48, 0, Math.PI * 2); ctx.fill();
+      ctx.fillStyle = 'rgba(0,0,0,0.32)';
       ctx.fillRect(0, 0, 256, 256);
       const tex = new THREE.CanvasTexture(c);
       tex.wrapS = tex.wrapT = THREE.RepeatWrapping;
@@ -1048,10 +903,10 @@
       const c = document.createElement('canvas');
       c.width = 256; c.height = 256;
       const ctx = c.getContext('2d');
-      ctx.fillStyle = '#1f1611';
+      ctx.fillStyle = '#1f1510';
       ctx.fillRect(0, 0, 256, 256);
       for (let i = 0; i < 64; i++) {
-        ctx.fillStyle = i % 2 === 0 ? 'rgba(12,8,5,0.45)' : 'rgba(46,32,22,0.35)';
+        ctx.fillStyle = i % 2 === 0 ? 'rgba(12,7,5,0.45)' : 'rgba(48,32,22,0.35)';
         ctx.fillRect(0, i * 4, 256, 2);
       }
       const tex = new THREE.CanvasTexture(c);
@@ -1059,751 +914,665 @@
       return tex;
     }
 
-    function createGhostFaceTexture() {
-      const c = document.createElement('canvas');
-      c.width = 256; c.height = 256;
-      const ctx = c.getContext('2d');
-      // Deathly pale skin
-      ctx.fillStyle = '#dcdcdc';
-      ctx.fillRect(0, 0, 256, 256);
-      // Dark eye sockets
-      ctx.fillStyle = '#090909';
-      ctx.beginPath(); ctx.ellipse(88, 108, 22, 16, 0, 0, Math.PI * 2); ctx.fill();
-      ctx.beginPath(); ctx.ellipse(168, 108, 22, 16, 0, 0, Math.PI * 2); ctx.fill();
-      // One glowing blood-red eye!
-      ctx.fillStyle = '#ff0000';
-      ctx.shadowColor = '#ff0000';
-      ctx.shadowBlur = 18;
-      ctx.beginPath(); ctx.arc(88, 108, 7, 0, Math.PI * 2); ctx.fill();
-      ctx.shadowBlur = 0;
-      // Pitch-black gaping screaming mouth
-      ctx.fillStyle = '#050000';
-      ctx.beginPath(); ctx.ellipse(128, 184, 28, 44, 0, 0, Math.PI * 2); ctx.fill();
-      // Wet black hair strands draped across face
-      ctx.strokeStyle = '#080808';
-      ctx.lineWidth = 7;
-      for (let i = 0; i < 14; i++) {
-        const x = 40 + i * 14;
-        ctx.beginPath();
-        ctx.moveTo(x, 0);
-        ctx.quadraticCurveTo(x + (Math.random() - 0.5) * 28, 120, x + (Math.random() - 0.5) * 18, 256);
-        ctx.stroke();
-      }
-      return new THREE.CanvasTexture(c);
-    }
+    // Animated Bloody-Faced Jumpscare on any target container/canvas
+    function triggerPaneJumpscare(containerId, canvasId, padIndex = -1, duration = 1350) {
+      const box = document.getElementById(containerId);
+      const cvs = document.getElementById(canvasId);
+      if (!box || !cvs) return;
+      if (box.classList.contains('active')) return;
 
-    // =========================================================================
-    // 4. FULL-SCREEN NIGHTMARE JUMPSCARE RENDERER
-    // =========================================================================
-    const jumpscareOverlay = document.getElementById('jumpscareOverlay');
-    const jumpscareCanvas = document.getElementById('jumpscareCanvas');
-    const jCtx = jumpscareCanvas.getContext('2d');
-    let jumpscareActive = false;
-
-    function triggerJumpscare(isTest = false, onComplete = null) {
-      if (jumpscareActive) return;
-      jumpscareActive = true;
       audio.playJumpscareScream();
-      triggerGamepadRumble(1.0, 1.0, 1400);
+      if (padIndex >= 0) rumblePad(padIndex, 1.0, 1.0, duration);
+      else { rumblePad(0, 1.0, 1.0, duration); rumblePad(1, 1.0, 1.0, duration); }
 
-      jumpscareOverlay.classList.add('active');
-      jumpscareCanvas.width = window.innerWidth;
-      jumpscareCanvas.height = window.innerHeight;
+      box.classList.add('active');
+      const rect = box.getBoundingClientRect();
+      cvs.width = Math.max(320, rect.width || window.innerWidth);
+      cvs.height = Math.max(240, rect.height || window.innerHeight);
+      const ctx = cvs.getContext('2d');
+      const start = performance.now();
 
-      const startTime = performance.now();
-      const duration = 1450;
+      function draw(now) {
+        const el = now - start;
+        const p = Math.min(1, el / duration);
+        const w = cvs.width, h = cvs.height;
 
-      function drawFrame(now) {
-        const elapsed = now - startTime;
-        const progress = Math.min(1, elapsed / duration);
-        const w = jumpscareCanvas.width;
-        const h = jumpscareCanvas.height;
+        const strobe = Math.floor(el / 40) % 3;
+        ctx.fillStyle = strobe === 0 ? '#000' : strobe === 1 ? '#360000' : '#0a070d';
+        ctx.fillRect(0, 0, w, h);
 
-        // Strobe black / blood-red / inverted flash
-        const strobe = Math.floor(elapsed / 45) % 3;
-        jCtx.fillStyle = strobe === 0 ? '#000000' : strobe === 1 ? '#2a0000' : '#09090d';
-        jCtx.fillRect(0, 0, w, h);
+        ctx.save();
+        const sc = 0.72 + p * 0.65;
+        ctx.translate(w / 2 + (Math.random() - 0.5) * 28, h / 2 + (Math.random() - 0.5) * 28);
+        ctx.scale(sc, sc);
+        const r = Math.min(w, h) * 0.36;
 
-        jCtx.save();
-        const scale = 0.72 + progress * 0.62;
-        const jitterX = (Math.random() - 0.5) * 32;
-        const jitterY = (Math.random() - 0.5) * 32;
-        jCtx.translate(w / 2 + jitterX, h / 2 + jitterY);
-        jCtx.scale(scale, scale);
+        // Hair halo
+        ctx.fillStyle = '#050407';
+        ctx.beginPath(); ctx.ellipse(0, -r * 0.05, r * 1.15, r * 1.38, 0, 0, Math.PI * 2); ctx.fill();
 
-        const r = Math.min(w, h) * 0.34;
+        // Corpse-pale bloody face
+        const grad = ctx.createRadialGradient(0, -r * 0.1, r * 0.1, 0, 0, r);
+        grad.addColorStop(0, '#eaf1f5'); grad.addColorStop(0.75, '#aeb8c2'); grad.addColorStop(1, '#1c181d');
+        ctx.fillStyle = grad;
+        ctx.beginPath(); ctx.ellipse(0, 0, r * 0.74, r * 0.94, 0, 0, Math.PI * 2); ctx.fill();
 
-        // Wild black hair halo
-        jCtx.fillStyle = '#050507';
-        jCtx.beginPath();
-        jCtx.ellipse(0, -r * 0.05, r * 1.15, r * 1.35, 0, 0, Math.PI * 2);
-        jCtx.fill();
+        // Hollow eye sockets + piercing red eyes
+        ctx.fillStyle = '#040406';
+        ctx.beginPath(); ctx.ellipse(-r * 0.28, -r * 0.18, r * 0.18, r * 0.13, -0.1, 0, Math.PI * 2); ctx.fill();
+        ctx.beginPath(); ctx.ellipse(r * 0.28, -r * 0.18, r * 0.18, r * 0.13, 0.1, 0, Math.PI * 2); ctx.fill();
 
-        // Pale screaming face
-        const grad = jCtx.createRadialGradient(0, -r * 0.1, r * 0.1, 0, 0, r);
-        grad.addColorStop(0, '#eef2f5');
-        grad.addColorStop(0.75, '#b6bec6');
-        grad.addColorStop(1, '#1a1d22');
-        jCtx.fillStyle = grad;
-        jCtx.beginPath();
-        jCtx.ellipse(0, 0, r * 0.72, r * 0.92, 0, 0, Math.PI * 2);
-        jCtx.fill();
+        ctx.fillStyle = '#ff0000'; ctx.shadowColor = '#ff0000'; ctx.shadowBlur = 32;
+        ctx.beginPath(); ctx.arc(-r * 0.28, -r * 0.18, r * 0.065, 0, Math.PI * 2); ctx.fill();
+        ctx.beginPath(); ctx.arc(r * 0.28, -r * 0.18, r * 0.065, 0, Math.PI * 2); ctx.fill();
+        ctx.shadowBlur = 0;
 
-        // Hollow eyes
-        jCtx.fillStyle = '#040406';
-        jCtx.beginPath(); jCtx.ellipse(-r * 0.28, -r * 0.18, r * 0.17, r * 0.12, -0.1, 0, Math.PI * 2); jCtx.fill();
-        jCtx.beginPath(); jCtx.ellipse(r * 0.28, -r * 0.18, r * 0.17, r * 0.12, 0.1, 0, Math.PI * 2); jCtx.fill();
+        // Heavy dripping blood tears
+        ctx.fillStyle = '#b30000';
+        [-0.32, -0.24, 0.24, 0.32].forEach((ox) => {
+          ctx.fillRect(ox * r, -r * 0.06, r * 0.055, r * 0.62);
+        });
 
-        // Piercing Glowing Red Eye
-        jCtx.fillStyle = '#ff0000';
-        jCtx.shadowColor = '#ff0000';
-        jCtx.shadowBlur = 35;
-        jCtx.beginPath(); jCtx.arc(-r * 0.28, -r * 0.18, r * 0.065, 0, Math.PI * 2); jCtx.fill();
-        jCtx.fillStyle = '#ffffff';
-        jCtx.beginPath(); jCtx.arc(-r * 0.28, -r * 0.18, r * 0.02, 0, Math.PI * 2); jCtx.fill();
-        jCtx.shadowBlur = 0;
+        // Bloody smeared gaping screaming mouth
+        ctx.fillStyle = 'rgba(165, 0, 0, 0.9)';
+        ctx.beginPath(); ctx.ellipse(0, r * 0.38, r * 0.34, r * 0.45, 0, 0, Math.PI * 2); ctx.fill();
+        ctx.fillStyle = '#040000';
+        ctx.beginPath(); ctx.ellipse(0, r * 0.38, r * 0.24, r * 0.37, 0, 0, Math.PI * 2); ctx.fill();
 
-        // Gaping Screaming Mouth
-        jCtx.fillStyle = '#030000';
-        jCtx.beginPath();
-        jCtx.ellipse(0, r * 0.36, r * 0.24, r * 0.38, 0, 0, Math.PI * 2);
-        jCtx.fill();
-
-        // Lunging Clawed Hands on sides
-        jCtx.fillStyle = '#cfd5db';
-        for (let side of [-1, 1]) {
-          jCtx.save();
-          jCtx.translate(side * r * 1.05, r * 0.25);
-          jCtx.rotate(side * -0.25);
-          for (let f = -2; f <= 2; f++) {
-            jCtx.beginPath();
-            jCtx.ellipse(f * r * 0.12, -r * 0.2, r * 0.055, r * 0.36, f * 0.12, 0, Math.PI * 2);
-            jCtx.fill();
-          }
-          jCtx.restore();
-        }
-
-        // Tangled wet black hair strands over face
-        jCtx.strokeStyle = '#040406';
-        jCtx.lineWidth = r * 0.045;
+        // Tangled wet black hair strands
+        ctx.strokeStyle = '#040406'; ctx.lineWidth = r * 0.045;
         for (let i = -5; i <= 5; i++) {
-          jCtx.beginPath();
-          jCtx.moveTo(i * r * 0.13, -r * 0.95);
-          jCtx.quadraticCurveTo(i * r * 0.16 + Math.sin(elapsed * 0.03 + i) * 18, 0, i * r * 0.11, r * 0.98);
-          jCtx.stroke();
+          ctx.beginPath();
+          ctx.moveTo(i * r * 0.13, -r * 0.95);
+          ctx.quadraticCurveTo(i * r * 0.15 + Math.sin(el * 0.04 + i) * 16, 0, i * r * 0.11, r * 0.98);
+          ctx.stroke();
         }
-        jCtx.restore();
+        ctx.restore();
 
-        // Blood splatter vignette
-        const vig = jCtx.createRadialGradient(w / 2, h / 2, r * 0.4, w / 2, h / 2, Math.max(w, h) * 0.7);
-        vig.addColorStop(0, 'rgba(0,0,0,0)');
-        vig.addColorStop(1, 'rgba(140,0,0,0.85)');
-        jCtx.fillStyle = vig;
-        jCtx.fillRect(0, 0, w, h);
+        // Blood vignette
+        const vig = ctx.createRadialGradient(w / 2, h / 2, r * 0.35, w / 2, h / 2, Math.max(w, h) * 0.7);
+        vig.addColorStop(0, 'rgba(0,0,0,0)'); vig.addColorStop(1, 'rgba(155,0,0,0.88)');
+        ctx.fillStyle = vig; ctx.fillRect(0, 0, w, h);
 
-        if (elapsed < duration) {
-          requestAnimationFrame(drawFrame);
-        } else {
-          jumpscareOverlay.classList.remove('active');
-          jumpscareActive = false;
-          if (onComplete) onComplete();
-        }
+        if (el < duration) requestAnimationFrame(draw);
+        else box.classList.remove('active');
       }
-      requestAnimationFrame(drawFrame);
+      requestAnimationFrame(draw);
     }
 
     // =========================================================================
-    // 5. PS5 DUALSENSE CONTROLLER & HAPTIC VIBRATION
+    // 4. DUAL PS5 DUALSENSE CONTROLLER MANAGER & HAPTICS
     // =========================================================================
-    let activeGamepadIndex = null;
-    const prevPadButtons = new Array(16).fill(false);
+    const prevPadBtns = [new Array(16).fill(false), new Array(16).fill(false)];
 
-    window.addEventListener('gamepadconnected', (e) => {
-      activeGamepadIndex = e.gamepad.index;
-      updateGamepadUI(e.gamepad.id);
-    });
-    window.addEventListener('gamepaddisconnected', () => {
-      activeGamepadIndex = null;
-      updateGamepadUI(null);
-    });
-
-    function updateGamepadUI(id) {
-      const dot = document.getElementById('gamepadDot');
-      const txt = document.getElementById('gamepadText');
-      if (id) {
-        dot.className = 'w-2.5 h-2.5 rounded-full bg-green-500 shadow-[0_0_8px_#22c55e]';
-        const isPS5 = /dualsense|054c|wireless controller|playstation/i.test(id);
-        txt.textContent = isPS5 ? 'PS5 DUALSENSE CONNECTED • HAPTICS READY' : `CONTROLLER CONNECTED: ${id.slice(0, 26)}`;
-        txt.className = 'text-green-300 font-bold';
-      } else {
-        dot.className = 'w-2.5 h-2.5 rounded-full bg-zinc-500';
-        txt.textContent = 'PS5 DUALSENSE: PRESS ANY BUTTON TO CONNECT (OR USE KEYBOARD+MOUSE)';
-        txt.className = 'text-zinc-300';
-      }
-    }
-
-    function triggerGamepadRumble(weak = 0.4, strong = 0.7, duration = 200) {
-      if (activeGamepadIndex === null) return;
+    function rumblePad(idx, weak = 0.5, strong = 0.8, dur = 200) {
       const pads = navigator.getGamepads ? navigator.getGamepads() : [];
-      const pad = pads[activeGamepadIndex];
+      const pad = pads[idx];
       if (pad && pad.vibrationActuator && pad.vibrationActuator.playEffect) {
         try {
           pad.vibrationActuator.playEffect('dual-rumble', {
-            startDelay: 0,
-            duration,
-            weakMagnitude: Math.min(1, weak),
-            strongMagnitude: Math.min(1, strong)
+            startDelay: 0, duration: dur,
+            weakMagnitude: Math.min(1, weak), strongMagnitude: Math.min(1, strong)
           });
         } catch (_) {}
       }
     }
 
+    function updateGamepadBadges() {
+      const pads = navigator.getGamepads ? navigator.getGamepads() : [];
+      [0, 1].forEach((i) => {
+        const dot = document.getElementById(`pad${i + 1}Dot`);
+        const txt = document.getElementById(`pad${i + 1}Text`);
+        if (pads[i]) {
+          dot.className = 'w-2 h-2 rounded-full bg-green-500 shadow-[0_0_8px_#22c55e]';
+          const isPS5 = /dualsense|054c|wireless controller|playstation/i.test(pads[i].id);
+          txt.textContent = isPS5 ? `P${i + 1} PS5 DUALSENSE READY` : `P${i + 1} PAD CONNECTED`;
+          txt.className = 'text-green-300 font-bold';
+        }
+      });
+    }
+    window.addEventListener('gamepadconnected', updateGamepadBadges);
+    window.addEventListener('gamepaddisconnected', updateGamepadBadges);
+
     // =========================================================================
-    // 6. THREE.JS 3D OPEN-WORLD SCENE & LANDMARKS
+    // 5. THREE.JS OPEN-WORLD J-HORROR VILLAGE (~180m x 180m)
     // =========================================================================
     const canvas = document.getElementById('gameCanvas');
     const renderer = new THREE.WebGLRenderer({ canvas, antialias: true, powerPreference: 'high-performance' });
-    renderer.setPixelRatio(Math.min(window.devicePixelRatio, 2));
+    renderer.setPixelRatio(Math.min(window.devicePixelRatio, 1.75));
     renderer.setSize(window.innerWidth, window.innerHeight);
-    renderer.shadowMap.enabled = false; // Crisp 60fps performance
+    renderer.setScissorTest(false);
 
     const scene = new THREE.Scene();
-    scene.background = new THREE.Color(0x050307);
-    scene.fog = new THREE.FogExp2(0x090509, 0.042);
+    scene.background = new THREE.Color(0x050207);
+    scene.fog = new THREE.FogExp2(0x0a0409, 0.036);
 
-    const camera = new THREE.PerspectiveCamera(72, window.innerWidth / window.innerHeight, 0.1, 140);
-    camera.rotation.order = 'YXZ';
+    const menuCamera = new THREE.PerspectiveCamera(70, window.innerWidth / window.innerHeight, 0.1, 160);
 
-    // Ambient & Moonlight
-    const ambientLight = new THREE.AmbientLight(0x281e2c, 0.42);
-    scene.add(ambientLight);
-
-    const moonLight = new THREE.DirectionalLight(0x7a2228, 0.45);
-    moonLight.position.set(40, 75, -50);
+    // Lighting
+    scene.add(new THREE.AmbientLight(0x2a1c2e, 0.48));
+    const moonLight = new THREE.DirectionalLight(0x882228, 0.45);
+    moonLight.position.set(45, 80, -60);
     scene.add(moonLight);
 
-    // Lightning Flash Light
     const lightningLight = new THREE.DirectionalLight(0xdbeafe, 0);
-    lightningLight.position.set(-20, 90, 20);
+    lightningLight.position.set(-25, 95, 25);
     scene.add(lightningLight);
 
-    // Blood Moon in the Sky
-    const moonMesh = new THREE.Mesh(
-      new THREE.SphereGeometry(11, 24, 24),
-      new THREE.MeshBasicMaterial({ color: 0xb91c1c, fog: false })
+    // Blood Moon
+    const bloodMoon = new THREE.Mesh(
+      new THREE.SphereGeometry(12, 20, 20),
+      new THREE.MeshBasicMaterial({ color: 0xcc1111, fog: false })
     );
-    moonMesh.position.set(55, 68, -85);
-    scene.add(moonMesh);
+    bloodMoon.position.set(55, 72, -95);
+    scene.add(bloodMoon);
 
-    // Player Flashlight (attached to camera)
-    const flashlight = new THREE.SpotLight(0xfff5e6, 3.2, 42, Math.PI / 4.4, 0.52, 1.3);
-    flashlight.position.set(0, 0, 0);
-    flashlight.target.position.set(0, 0, -1);
-    camera.add(flashlight);
-    camera.add(flashlight.target);
-    scene.add(camera);
-
-    // Textures
-    const groundTex = createGroundTexture();
-    const woodTex = createWoodTexture();
-    const checkerTex = createCheckeredTexture();
-
-    // Ground Plane (180m x 180m)
+    // Ground
     const ground = new THREE.Mesh(
-      new THREE.PlaneGeometry(180, 180),
-      new THREE.MeshStandardMaterial({ map: groundTex, roughness: 0.95 })
+      new THREE.PlaneGeometry(190, 190),
+      new THREE.MeshStandardMaterial({ map: createGroundTexture(), roughness: 0.95 })
     );
     ground.rotation.x = -Math.PI / 2;
     scene.add(ground);
 
-    // Collision AABBs array: { minX, maxX, minZ, maxZ }
+    const woodMat = new THREE.MeshStandardMaterial({ map: createWoodTexture(), roughness: 0.9 });
+    const toriiMat = new THREE.MeshStandardMaterial({ color: 0x990f0f, roughness: 0.7 });
+    const stoneMat = new THREE.MeshStandardMaterial({ color: 0x3f3d44, roughness: 0.95 });
+    const clinicMat = new THREE.MeshStandardMaterial({ color: 0x2b2e33, roughness: 0.85 });
+    const checkerMat = new THREE.MeshStandardMaterial({ map: createCheckeredTexture(), roughness: 0.65 });
+    const bloodMat = new THREE.MeshBasicMaterial({ color: 0x7a0000, transparent: true, opacity: 0.75 });
+
     const colliders = [];
     const curtains = [];
     const jizoStatues = [];
-    const flickeringLights = [];
+    const flickLights = [];
 
-    function addWall(x, y, z, w, h, d, mat, addCol = true) {
-      const mesh = new THREE.Mesh(new THREE.BoxGeometry(w, h, d), mat);
-      mesh.position.set(x, y, z);
-      scene.add(mesh);
-      if (addCol) {
-        colliders.push({ minX: x - w / 2 - 0.35, maxX: x + w / 2 + 0.35, minZ: z - d / 2 - 0.35, maxZ: z + d / 2 + 0.35 });
-      }
-      return mesh;
+    function addBox(x, y, z, w, h, d, mat, solid = true) {
+      const m = new THREE.Mesh(new THREE.BoxGeometry(w, h, d), mat);
+      m.position.set(x, y, z);
+      scene.add(m);
+      if (solid) colliders.push({ minX: x - w / 2 - 0.4, maxX: x + w / 2 + 0.4, minZ: z - d / 2 - 0.4, maxZ: z + d / 2 + 0.4 });
+      return m;
     }
 
-    const darkWoodMat = new THREE.MeshStandardMaterial({ map: woodTex, roughness: 0.9 });
-    const toriiMat = new THREE.MeshStandardMaterial({ color: 0x8c1111, roughness: 0.7 });
-    const stoneMat = new THREE.MeshStandardMaterial({ color: 0x3b3a3e, roughness: 0.95 });
-    const clinicWallMat = new THREE.MeshStandardMaterial({ color: 0x2a2d2f, roughness: 0.85 });
-
-    // --- LANDMARK 1: CENTRAL CURSED SHRINE & TORII ALTAR (0, 0) ---
-    function createToriiGate(x, z, rotY = 0) {
+    // --- ZONE 1: SOUTH VILLAGE ENTRANCE (Safe Spawn: 0, 62) ---
+    function buildTorii(x, z, scale = 1) {
       const g = new THREE.Group();
-      const pillarGeo = new THREE.CylinderGeometry(0.28, 0.32, 6.2, 8);
-      const pL = new THREE.Mesh(pillarGeo, toriiMat); pL.position.set(-2.4, 3.1, 0);
-      const pR = new THREE.Mesh(pillarGeo, toriiMat); pR.position.set(2.4, 3.1, 0);
-      const topBar = new THREE.Mesh(new THREE.BoxGeometry(6.8, 0.45, 0.6), toriiMat); topBar.position.set(0, 6.1, 0);
-      const subBar = new THREE.Mesh(new THREE.BoxGeometry(5.6, 0.3, 0.4), toriiMat); subBar.position.set(0, 5.1, 0);
-      g.add(pL, pR, topBar, subBar);
+      const pGeo = new THREE.CylinderGeometry(0.28 * scale, 0.34 * scale, 6.2 * scale, 8);
+      const pL = new THREE.Mesh(pGeo, toriiMat); pL.position.set(-2.5 * scale, 3.1 * scale, 0);
+      const pR = new THREE.Mesh(pGeo, toriiMat); pR.position.set(2.5 * scale, 3.1 * scale, 0);
+      const top = new THREE.Mesh(new THREE.BoxGeometry(7.0 * scale, 0.5 * scale, 0.65 * scale), toriiMat); top.position.set(0, 6.1 * scale, 0);
+      const sub = new THREE.Mesh(new THREE.BoxGeometry(5.8 * scale, 0.32 * scale, 0.45 * scale), toriiMat); sub.position.set(0, 5.0 * scale, 0);
+      g.add(pL, pR, top, sub);
       g.position.set(x, 0, z);
-      g.rotation.y = rotY;
       scene.add(g);
+      return g;
     }
-    createToriiGate(0, 14, 0);
-    createToriiGate(0, 7, 0);
-    createToriiGate(0, -14, 0);
+    buildTorii(0, 52, 1.0);
 
-    // Central Sacred Bonfire Altar
-    const altarBase = new THREE.Mesh(new THREE.CylinderGeometry(2.2, 2.6, 0.9, 8), stoneMat);
-    altarBase.position.set(0, 0.45, 0);
-    scene.add(altarBase);
-    colliders.push({ minX: -2.4, maxX: 2.4, minZ: -2.4, maxZ: 2.4 });
-
-    const altarFlame = new THREE.Mesh(
-      new THREE.ConeGeometry(0.75, 1.8, 7),
-      new THREE.MeshBasicMaterial({ color: 0xff4500 })
-    );
-    altarFlame.position.set(0, 1.6, 0);
-    scene.add(altarFlame);
-
-    const altarLight = new THREE.PointLight(0xff4500, 2.2, 18);
-    altarLight.position.set(0, 2.6, 0);
-    scene.add(altarLight);
-
-    // --- LANDMARK 2: ABANDONED HANAFUKIMI MANSION (North-West: -36, -34) ---
+    // --- ZONE 2: CENTER CURSED STONE WELL & CROSSROADS (0, 6) ---
     {
-      const mx = -36, mz = -34;
-      // Tatami Floor
-      const floor = new THREE.Mesh(
-        new THREE.BoxGeometry(22, 0.2, 18),
-        new THREE.MeshStandardMaterial({ color: 0x3b3526, roughness: 0.95 })
-      );
-      floor.position.set(mx, 0.1, mz);
-      scene.add(floor);
-      // Roof
-      addWall(mx, 5.2, mz, 23, 0.4, 19, darkWoodMat, false);
-      // Back & Side Walls
-      addWall(mx, 2.6, mz - 9, 22, 5.2, 0.5, darkWoodMat);
-      addWall(mx - 11, 2.6, mz, 0.5, 5.2, 18, darkWoodMat);
-      addWall(mx + 11, 2.6, mz, 0.5, 5.2, 18, darkWoodMat);
-      // Front Walls with Wide Open Doorway
-      addWall(mx - 6.8, 2.6, mz + 9, 8.4, 5.2, 0.5, darkWoodMat);
-      addWall(mx + 6.8, 2.6, mz + 9, 8.4, 5.2, 0.5, darkWoodMat);
-      // Interior Corridor Divider
-      addWall(mx - 2, 2.6, mz - 1, 10, 5.2, 0.4, darkWoodMat);
+      const well = new THREE.Mesh(new THREE.CylinderGeometry(1.8, 2.0, 1.5, 12, 1, true), stoneMat);
+      well.position.set(0, 0.75, 6); scene.add(well);
+      const wellHole = new THREE.Mesh(new THREE.CircleGeometry(1.75, 12), new THREE.MeshBasicMaterial({ color: 0x000000 }));
+      wellHole.rotation.x = -Math.PI / 2; wellHole.position.set(0, 0.9, 6); scene.add(wellHole);
+      colliders.push({ minX: -2.1, maxX: 2.1, minZ: 3.9, maxZ: 8.1 });
+    }
 
-      // Fluttering White Curtains (Iconic J-Horror Silhouette Spot!)
-      const curtainMat = new THREE.MeshStandardMaterial({ color: 0xcbd5e1, transparent: true, opacity: 0.65, side: THREE.DoubleSide });
+    // --- ZONE 3: WEST ABANDONED HANAFUKIMI MANSION (-42, 4) ---
+    {
+      const mx = -42, mz = 4;
+      const fl = new THREE.Mesh(new THREE.BoxGeometry(24, 0.2, 20), new THREE.MeshStandardMaterial({ color: 0x3b3324, roughness: 0.95 }));
+      fl.position.set(mx, 0.1, mz); scene.add(fl);
+      addBox(mx, 5.2, mz, 25, 0.4, 21, woodMat, false);
+      addBox(mx, 2.6, mz - 10, 24, 5.2, 0.5, woodMat);
+      addBox(mx - 12, 2.6, mz, 0.5, 5.2, 20, woodMat);
+      addBox(mx + 12, 2.6, mz - 6, 0.5, 5.2, 8, woodMat);
+      addBox(mx + 12, 2.6, mz + 6, 0.5, 5.2, 8, woodMat);
+      addBox(mx - 7, 2.6, mz + 10, 10, 5.2, 0.5, woodMat);
+      addBox(mx + 7, 2.6, mz + 10, 10, 5.2, 0.5, woodMat);
+      addBox(mx - 3, 2.6, mz - 1, 10, 5.2, 0.4, woodMat); // Interior corridor
+
+      const cMat = new THREE.MeshStandardMaterial({ color: 0xd1d5db, transparent: true, opacity: 0.65, side: THREE.DoubleSide });
       for (let i = 0; i < 3; i++) {
-        const cMesh = new THREE.Mesh(new THREE.PlaneGeometry(2.6, 4.4, 4, 8), curtainMat);
-        cMesh.position.set(mx - 6 + i * 6, 2.5, mz - 8.2);
-        scene.add(cMesh);
-        curtains.push(cMesh);
+        const cm = new THREE.Mesh(new THREE.PlaneGeometry(2.8, 4.4), cMat);
+        cm.position.set(mx - 7 + i * 7, 2.5, mz - 9.2);
+        scene.add(cm); curtains.push(cm);
       }
     }
 
-    // --- LANDMARK 3: CHECKERED TILE CLINIC / SCHOOL ANNEX (North-East: 38, -32) ---
+    // --- ZONE 4: EAST CHECKERED-TILE CURSED CLINIC (42, 4) ---
     {
-      const cx = 38, cz = -32;
-      const cFloor = new THREE.Mesh(
-        new THREE.BoxGeometry(22, 0.2, 18),
-        new THREE.MeshStandardMaterial({ map: checkerTex, roughness: 0.6 })
-      );
-      cFloor.position.set(cx, 0.1, cz);
-      scene.add(cFloor);
-      // Roof & Walls with Open Entrance
-      addWall(cx, 4.8, cz, 22.5, 0.4, 18.5, clinicWallMat, false);
-      addWall(cx, 2.4, cz - 9, 22, 4.8, 0.5, clinicWallMat);
-      addWall(cx - 11, 2.4, cz, 0.5, 4.8, 18, clinicWallMat);
-      addWall(cx + 11, 2.4, cz, 0.5, 4.8, 18, clinicWallMat);
-      addWall(cx - 6.8, 2.4, cz + 9, 8.4, 4.8, 0.5, clinicWallMat);
-      addWall(cx + 6.8, 2.4, cz + 9, 8.4, 4.8, 0.5, clinicWallMat);
+      const cx = 42, cz = 4;
+      const fl = new THREE.Mesh(new THREE.BoxGeometry(24, 0.2, 20), checkerMat);
+      fl.position.set(cx, 0.1, cz); scene.add(fl);
+      addBox(cx, 4.8, cz, 25, 0.4, 21, clinicMat, false);
+      addBox(cx, 2.4, cz - 10, 24, 4.8, 0.5, clinicMat);
+      addBox(cx + 12, 2.4, cz, 0.5, 4.8, 20, clinicMat);
+      addBox(cx - 12, 2.4, cz - 6, 0.5, 4.8, 8, clinicMat);
+      addBox(cx - 12, 2.4, cz + 6, 0.5, 4.8, 8, clinicMat);
+      addBox(cx - 7, 2.4, cz + 10, 10, 4.8, 0.5, clinicMat);
+      addBox(cx + 7, 2.4, cz + 10, 10, 4.8, 0.5, clinicMat);
 
-      // Flickering Overhead Fluorescent Light
-      const fluorLight = new THREE.PointLight(0xd1fae5, 1.4, 18);
-      fluorLight.position.set(cx, 4.2, cz);
-      scene.add(fluorLight);
-      flickeringLights.push(fluorLight);
+      const flLight = new THREE.PointLight(0xd1fae5, 1.6, 22);
+      flLight.position.set(cx, 4.2, cz); scene.add(flLight);
+      flickLights.push(flLight);
     }
 
-    // --- LANDMARK 4: STONE WELL & COURTYARD (South-West: -36, 34) ---
+    // --- ZONE 5: NORTH-EAST & NORTH-WEST BAMBOO GRAVEYARD ---
     {
-      const wx = -36, wz = 34;
-      const wellOuter = new THREE.Mesh(new THREE.CylinderGeometry(1.7, 1.85, 1.5, 12, 1, true), stoneMat);
-      wellOuter.position.set(wx, 0.75, wz);
-      scene.add(wellOuter);
-      const wellDark = new THREE.Mesh(new THREE.CircleGeometry(1.65, 12), new THREE.MeshBasicMaterial({ color: 0x000000 }));
-      wellDark.rotation.x = -Math.PI / 2;
-      wellDark.position.set(wx, 0.9, wz);
-      scene.add(wellDark);
-      colliders.push({ minX: wx - 2.0, maxX: wx + 2.0, minZ: wz - 2.0, maxZ: wz + 2.0 });
-    }
-
-    // --- LANDMARK 5: FOGGY BAMBOO FOREST & JIZO GRAVEYARD (South-East: 36, 36) ---
-    {
-      const bambooMat = new THREE.MeshStandardMaterial({ color: 0x1c2b1c, roughness: 0.85 });
-      for (let i = 0; i < 65; i++) {
-        const bx = 18 + Math.random() * 44;
-        const bz = 16 + Math.random() * 44;
+      const bamMat = new THREE.MeshStandardMaterial({ color: 0x1a2c1b, roughness: 0.85 });
+      for (let i = 0; i < 80; i++) {
+        const side = i % 2 === 0 ? -1 : 1;
+        const bx = side * (18 + Math.random() * 44);
+        const bz = -20 - Math.random() * 45;
         const h = 8 + Math.random() * 7;
-        const stalk = new THREE.Mesh(new THREE.CylinderGeometry(0.11, 0.14, h, 6), bambooMat);
-        stalk.position.set(bx, h / 2, bz);
-        scene.add(stalk);
+        const stalk = new THREE.Mesh(new THREE.CylinderGeometry(0.11, 0.14, h, 5), bamMat);
+        stalk.position.set(bx, h / 2, bz); scene.add(stalk);
       }
-
-      // Creepy Stone Jizo Statues that rotate to stare at you when you look away!
-      for (let i = 0; i < 8; i++) {
-        const jx = 24 + (i % 4) * 7;
-        const jz = 22 + Math.floor(i / 4) * 14;
+      // Rotating Jizo Statues
+      for (let i = 0; i < 10; i++) {
+        const side = i % 2 === 0 ? -1 : 1;
+        const jx = side * (16 + (i % 5) * 6);
+        const jz = -24 - Math.floor(i / 2) * 8;
         const jizo = new THREE.Group();
-        const body = new THREE.Mesh(new THREE.CylinderGeometry(0.32, 0.42, 1.2, 8), stoneMat);
-        body.position.y = 0.6;
-        const head = new THREE.Mesh(new THREE.SphereGeometry(0.28, 10, 10), stoneMat);
-        head.position.y = 1.42;
-        const bib = new THREE.Mesh(new THREE.BoxGeometry(0.45, 0.35, 0.25), toriiMat);
-        bib.position.set(0, 1.05, 0.22);
-        jizo.add(body, head, bib);
-        jizo.position.set(jx, 0, jz);
-        scene.add(jizo);
-        jizoStatues.push(jizo);
+        const b = new THREE.Mesh(new THREE.CylinderGeometry(0.32, 0.42, 1.2, 8), stoneMat); b.position.y = 0.6;
+        const h = new THREE.Mesh(new THREE.SphereGeometry(0.28, 8, 8), stoneMat); h.position.y = 1.42;
+        const bib = new THREE.Mesh(new THREE.BoxGeometry(0.42, 0.32, 0.25), toriiMat); bib.position.set(0, 1.05, 0.22);
+        jizo.add(b, h, bib); jizo.position.set(jx, 0, jz);
+        scene.add(jizo); jizoStatues.push(jizo);
       }
     }
 
-    // Scattered Stone Lanterns (Toro) guiding paths
-    const lanternCoords = [[0, 22], [-18, -16], [18, -16], [-18, 18], [18, 18], [-36, -18], [38, -16]];
-    lanternCoords.forEach(([lx, lz]) => {
-      const post = new THREE.Mesh(new THREE.BoxGeometry(0.55, 2.2, 0.55), stoneMat);
-      post.position.set(lx, 1.1, lz);
-      scene.add(post);
-      const bulb = new THREE.Mesh(new THREE.BoxGeometry(0.35, 0.35, 0.35), new THREE.MeshBasicMaterial({ color: 0xffa040 }));
-      bulb.position.set(lx, 2.25, lz);
-      scene.add(bulb);
-      const pt = new THREE.PointLight(0xff8c24, 1.1, 13);
-      pt.position.set(lx, 2.4, lz);
-      scene.add(pt);
+    // --- ZONE 6: FAR NORTH ESCAPE GOAL — MASSIVE SACRED ESCAPE TORII GATE (0, -70) ---
+    const ESCAPE_GOAL_POS = new THREE.Vector3(0, 0, -70);
+    buildTorii(0, -70, 1.85);
+
+    // Giant Vertical Sky-Beacon (Crimson while locked -> Bright Gold/Emerald when unlocked!)
+    const beaconMat = new THREE.MeshBasicMaterial({ color: 0xcc0000, transparent: true, opacity: 0.35, fog: false, side: THREE.DoubleSide });
+    const escapeBeacon = new THREE.Mesh(new THREE.CylinderGeometry(1.4, 2.8, 95, 12, 1, true), beaconMat);
+    escapeBeacon.position.set(0, 47.5, -70);
+    scene.add(escapeBeacon);
+
+    const escapeLight = new THREE.PointLight(0xff1111, 3.0, 28);
+    escapeLight.position.set(0, 4, -70);
+    scene.add(escapeLight);
+
+    // Chained Barrier across Escape Gate (shatters when 5 seals are broken)
+    const chainGroup = new THREE.Group();
+    const chainMat = new THREE.MeshStandardMaterial({ color: 0x44403c, metalness: 0.7, roughness: 0.4 });
+    for (let i = 0; i < 3; i++) {
+      const bar = new THREE.Mesh(new THREE.CylinderGeometry(0.12, 0.12, 8.8, 6), chainMat);
+      bar.rotation.z = Math.PI / 2 + (i - 1) * 0.2;
+      bar.position.set(0, 1.6 + i * 1.3, -69.5);
+      chainGroup.add(bar);
+    }
+    scene.add(chainGroup);
+
+    // Glowing Escape Floor Ring
+    const goalRingMat = new THREE.MeshBasicMaterial({ color: 0xaa0000, side: THREE.DoubleSide, transparent: true, opacity: 0.65 });
+    const goalRing = new THREE.Mesh(new THREE.RingGeometry(2.8, 3.6, 24), goalRingMat);
+    goalRing.rotation.x = -Math.PI / 2;
+    goalRing.position.set(0, 0.12, -70);
+    scene.add(goalRing);
+
+    // Street Lanterns & Bloody Trails along paths
+    const lanternPoints = [[0, 44], [0, 26], [-20, 4], [20, 4], [0, -18], [0, -44], [-30, -32], [30, -32]];
+    lanternPoints.forEach(([lx, lz]) => {
+      const p = new THREE.Mesh(new THREE.BoxGeometry(0.5, 2.4, 0.5), stoneMat); p.position.set(lx, 1.2, lz); scene.add(p);
+      const b = new THREE.Mesh(new THREE.BoxGeometry(0.35, 0.35, 0.35), new THREE.MeshBasicMaterial({ color: 0xff3b1f })); b.position.set(lx, 2.5, lz); scene.add(b);
+      const l = new THREE.PointLight(0xff3311, 1.3, 15); l.position.set(lx, 2.7, lz); scene.add(l);
+      // Blood splatter near path
+      const splat = new THREE.Mesh(new THREE.CircleGeometry(1.1 + Math.random(), 8), bloodMat);
+      splat.rotation.x = -Math.PI / 2; splat.position.set(lx + (Math.random() - 0.5) * 4, 0.05, lz + (Math.random() - 0.5) * 4);
+      scene.add(splat);
     });
 
-    // Dead Trees around the village perimeter
-    const treeMat = new THREE.MeshStandardMaterial({ color: 0x161210, roughness: 0.95 });
-    for (let i = 0; i < 48; i++) {
-      const angle = (i / 48) * Math.PI * 2;
-      const dist = 58 + Math.random() * 24;
-      const tx = Math.cos(angle) * dist;
-      const tz = Math.sin(angle) * dist;
-      const trunk = new THREE.Mesh(new THREE.CylinderGeometry(0.25, 0.5, 9 + Math.random() * 5, 6), treeMat);
-      trunk.position.set(tx, 4.5, tz);
-      scene.add(trunk);
-    }
-
-    // 3D Falling Rain Particles
-    const rainCount = 1200;
+    // Rain Particles
+    const rainCount = 1100;
     const rainGeo = new THREE.BufferGeometry();
     const rainPos = new Float32Array(rainCount * 3);
     for (let i = 0; i < rainCount; i++) {
-      rainPos[i * 3] = (Math.random() - 0.5) * 60;
-      rainPos[i * 3 + 1] = Math.random() * 26;
-      rainPos[i * 3 + 2] = (Math.random() - 0.5) * 60;
+      rainPos[i * 3] = (Math.random() - 0.5) * 140;
+      rainPos[i * 3 + 1] = Math.random() * 28;
+      rainPos[i * 3 + 2] = (Math.random() - 0.5) * 140;
     }
     rainGeo.setAttribute('position', new THREE.BufferAttribute(rainPos, 3));
-    const rainSystem = new THREE.Points(
-      rainGeo,
-      new THREE.PointsMaterial({ color: 0x94a3b8, size: 0.14, transparent: true, opacity: 0.45 })
-    );
+    const rainSystem = new THREE.Points(rainGeo, new THREE.PointsMaterial({ color: 0x94a3b8, size: 0.16, transparent: true, opacity: 0.42 }));
     scene.add(rainSystem);
 
     // =========================================================================
-    // 7. THE 7 CURSED OFUDA SEALS
+    // 6. THE 5 CURSED BLOOD SEALS
     // =========================================================================
-    const SEAL_LOCATIONS = [
-      { id: 0, x: -36, y: 1.3, z: -38, area: 'Hanafukimi Mansion' },
-      { id: 1, x: -43, y: 1.3, z: -29, area: 'Mansion Hallway' },
-      { id: 2, x: 38, y: 1.3, z: -36, area: 'Checkered Clinic' },
-      { id: 3, x: 44, y: 1.3, z: -27, area: 'Clinic Annex' },
-      { id: 4, x: -36, y: 1.6, z: 34, area: 'Stone Well' },
-      { id: 5, x: 36, y: 1.3, z: 34, area: 'Jizo Graveyard' },
-      { id: 6, x: 5, y: 1.3, z: -48, area: 'Northern Woods' }
+    const SEAL_COORDS = [
+      { x: -46, y: 1.4, z: -2, area: 'Hanafukimi Mansion' },
+      { x: 46, y: 1.4, z: -2, area: 'Checkered Clinic' },
+      { x: 0, y: 1.7, z: 6, area: 'Cursed Stone Well' },
+      { x: -28, y: 1.4, z: -38, area: 'NW Bamboo Graveyard' },
+      { x: 28, y: 1.4, z: -38, area: 'NE Bamboo Graveyard' }
     ];
 
-    const sealMeshes = [];
-    const sealMat = new THREE.MeshBasicMaterial({ color: 0xff2222, side: THREE.DoubleSide });
-    SEAL_LOCATIONS.forEach((loc) => {
+    const seals = [];
+    const sealMat = new THREE.MeshBasicMaterial({ color: 0xff1e1e, side: THREE.DoubleSide });
+    SEAL_COORDS.forEach((sc, idx) => {
       const grp = new THREE.Group();
-      const paper = new THREE.Mesh(new THREE.PlaneGeometry(0.42, 0.85), sealMat);
-      const glow = new THREE.PointLight(0xff1e1e, 1.3, 8);
-      grp.add(paper, glow);
-      grp.position.set(loc.x, loc.y, loc.z);
+      const talisman = new THREE.Mesh(new THREE.PlaneGeometry(0.5, 1.0), sealMat);
+      const aura = new THREE.Mesh(new THREE.RingGeometry(0.55, 0.72, 16), new THREE.MeshBasicMaterial({ color: 0xff0000, side: THREE.DoubleSide, transparent: true, opacity: 0.7 }));
+      const light = new THREE.PointLight(0xff1111, 1.8, 12);
+      grp.add(talisman, aura, light);
+      grp.position.set(sc.x, sc.y, sc.z);
       scene.add(grp);
-      sealMeshes.push({ ...loc, mesh: grp, collected: false, burned: false });
+      seals.push({ id: idx, pos: new THREE.Vector3(sc.x, sc.y, sc.z), area: sc.area, mesh: grp, broken: false });
     });
 
     // =========================================================================
-    // 8. THE ONRYO GHOST ("HANAFUKIMI") — 3D PROCEDURAL MODEL & AI
+    // 7. 21+ TERRIFYING BLOODY-FACED GHOSTS (4 DISTINCT TYPES)
     // =========================================================================
-    const ghostGroup = new THREE.Group();
-    const gownMat = new THREE.MeshStandardMaterial({ color: 0xd6d3d1, roughness: 0.9, side: THREE.DoubleSide });
-    const paleSkinMat = new THREE.MeshStandardMaterial({ color: 0xd1d5db, roughness: 0.7 });
-    const hairMat = new THREE.MeshStandardMaterial({ color: 0x070709, roughness: 0.85 });
-    const faceTex = createGhostFaceTexture();
-    const faceMat = new THREE.MeshBasicMaterial({ map: faceTex });
+    const ghostFaceTex1 = createBloodyGhostFaceTexture(0);
+    const ghostFaceTex2 = createBloodyGhostFaceTexture(1);
+    const ghostGownTex = createBloodyGownTexture();
+    const gGownMat = new THREE.MeshStandardMaterial({ map: ghostGownTex, roughness: 0.9, side: THREE.DoubleSide });
+    const gHairMat = new THREE.MeshStandardMaterial({ color: 0x060508, roughness: 0.85 });
+    const gClawMat = new THREE.MeshStandardMaterial({ color: 0xb91c1c, roughness: 0.6 }); // Bloody claw hands
 
-    // Tattered White Funeral Gown
-    const gown = new THREE.Mesh(new THREE.ConeGeometry(0.55, 1.85, 10, 1, true), gownMat);
-    gown.position.y = 0.95;
-    ghostGroup.add(gown);
+    const ghosts = [];
 
-    // Pale Head + Screaming Face + Red Eye
-    const ghostHead = new THREE.Group();
-    ghostHead.position.set(0, 1.98, 0);
-    const skull = new THREE.Mesh(new THREE.SphereGeometry(0.24, 14, 14), faceMat);
-    skull.rotation.y = -Math.PI / 2;
-    const hairBack = new THREE.Mesh(new THREE.CylinderGeometry(0.25, 0.34, 1.1, 10, 1, true, Math.PI * 0.2, Math.PI * 1.6), hairMat);
-    hairBack.position.set(0, -0.38, -0.02);
-    ghostHead.add(skull, hairBack);
-    ghostGroup.add(ghostHead);
-
-    // Elongated Reaching Arms
-    const armGeo = new THREE.CylinderGeometry(0.055, 0.04, 1.05, 6);
-    const leftArm = new THREE.Mesh(armGeo, paleSkinMat);
-    leftArm.position.set(-0.36, 1.48, 0.32);
-    leftArm.rotation.x = Math.PI / 2.6;
-    const rightArm = new THREE.Mesh(armGeo, paleSkinMat);
-    rightArm.position.set(0.36, 1.48, 0.32);
-    rightArm.rotation.x = Math.PI / 2.6;
-    ghostGroup.add(leftArm, rightArm);
-
-    // Subtle crimson aura light for Fuki / proximity terror
-    const ghostAura = new THREE.PointLight(0xff0000, 0.6, 8);
-    ghostAura.position.set(0, 1.6, 0.2);
-    ghostGroup.add(ghostAura);
-
-    ghostGroup.position.set(-36, 0, -40);
-    scene.add(ghostGroup);
-
-    const ghostState = {
-      mode: 'STALK', // STALK | CHASE | CRAWL | STUNNED
-      speed: 3.8,
-      stunTimer: 0,
-      ambushTimer: 22,
-      twitchTimer: 0
-    };
-
-    // =========================================================================
-    // 9. AI TEAMMATES & MULTIPLAYER AVATARS
-    // =========================================================================
-    const remotePlayers = {}; // id -> { group, charId, downed, isAI, targetPos }
-
-    function createSurvivorMesh(charId) {
-      const c = CHARACTERS[charId] || CHARACTERS.yayoi;
+    function createBloodyGhost(type, x, z) {
       const grp = new THREE.Group();
-      const body = new THREE.Mesh(
-        new THREE.CylinderGeometry(0.28, 0.32, 1.35, 8),
-        new THREE.MeshStandardMaterial({ color: c.color, roughness: 0.8 })
-      );
-      body.position.y = 0.72;
-      const head = new THREE.Mesh(
-        new THREE.SphereGeometry(0.22, 10, 10),
-        new THREE.MeshStandardMaterial({ color: 0xe5c8b0, roughness: 0.8 })
-      );
-      head.position.y = 1.6;
-      const lamp = new THREE.PointLight(c.color, 0.9, 10);
-      lamp.position.set(0, 1.4, 0.4);
-      grp.add(body, head, lamp);
+      const faceMat = new THREE.MeshBasicMaterial({ map: Math.random() < 0.5 ? ghostFaceTex1 : ghostFaceTex2 });
+
+      const bodyGrp = new THREE.Group();
+      const gown = new THREE.Mesh(new THREE.ConeGeometry(0.54, 1.8, 9, 1, true), gGownMat);
+      gown.position.y = 0.92;
+      bodyGrp.add(gown);
+
+      const headGrp = new THREE.Group();
+      headGrp.position.set(0, 1.92, 0);
+      const skull = new THREE.Mesh(new THREE.SphereGeometry(0.24, 12, 12), faceMat);
+      skull.rotation.y = -Math.PI / 2;
+      const hair = new THREE.Mesh(new THREE.CylinderGeometry(0.25, 0.35, 1.15, 9, 1, true, Math.PI * 0.2, Math.PI * 1.6), gHairMat);
+      hair.position.set(0, -0.4, -0.02);
+      headGrp.add(skull, hair);
+      bodyGrp.add(headGrp);
+
+      // Bloody outstretched arms & claws
+      const armGeo = new THREE.CylinderGeometry(0.055, 0.04, 1.0, 6);
+      const lArm = new THREE.Mesh(armGeo, gClawMat); lArm.position.set(-0.36, 1.42, 0.32); lArm.rotation.x = Math.PI / 2.5;
+      const rArm = new THREE.Mesh(armGeo, gClawMat); rArm.position.set(0.36, 1.42, 0.32); rArm.rotation.x = Math.PI / 2.5;
+      bodyGrp.add(lArm, rArm);
+
+      // Crimson aura for Fuki's Spirit Sense
+      const aura = new THREE.PointLight(0xff0000, 0.45, 7);
+      aura.position.set(0, 1.5, 0.2);
+      bodyGrp.add(aura);
+
+      if (type === 'CRYING_CORNER') {
+        bodyGrp.scale.set(0.95, 0.72, 0.95); // Crouched hunched weeping posture
+        headGrp.rotation.x = 0.45; // Head bowed crying
+      } else if (type === 'CRAWLER') {
+        bodyGrp.rotation.x = Math.PI / 2.1; // True horizontal floor crawler!
+        bodyGrp.position.y = 0.35;
+      } else if (type === 'SPECTER') {
+        bodyGrp.scale.set(1.18, 1.28, 1.18); // Tall towering specter
+      }
+
+      grp.add(bodyGrp);
+      grp.position.set(x, 0, z);
       scene.add(grp);
-      return grp;
-    }
 
-    function spawnAISquad(myCharId) {
-      Object.values(remotePlayers).forEach(p => scene.remove(p.group));
-      for (const k in remotePlayers) delete remotePlayers[k];
-
-      const others = Object.keys(CHARACTERS).filter(id => id !== myCharId);
-      others.forEach((cid, idx) => {
-        const grp = createSurvivorMesh(cid);
-        const angle = (idx / 3) * Math.PI * 2;
-        grp.position.set(Math.cos(angle) * 6, 0, 12 + Math.sin(angle) * 4);
-        remotePlayers['ai_' + cid] = {
-          id: 'ai_' + cid,
-          charId: cid,
-          group: grp,
-          downed: false,
-          isAI: true,
-          targetPos: new THREE.Vector3(grp.position.x, 0, grp.position.z),
-          wanderTimer: 2 + Math.random() * 4
-        };
+      ghosts.push({
+        type, group: grp, bodyGrp, headGrp, aura,
+        home: new THREE.Vector3(x, 0, z),
+        triggered: false, stunTimer: 0, phase: Math.random() * 10
       });
     }
 
-    // =========================================================================
-    // 10. PLAYER STATE, INPUTS & GAME LOOP
-    // =========================================================================
-    let gamePhase = 'MENU'; // MENU | PLAYING | PAUSED | DOWNED | VICTORY
-    let gameMode = 'AI_SQUAD'; // AI_SQUAD | SOLO | MULTIPLAYER
-    let selectedCharId = 'yayoi';
-    let sensitivity = 1.0;
+    // 6 Crying Corner Ghosts (hunched in building corners, hallway turns, path bends)
+    [[-52, -4], [-32, -4], [52, -4], [32, 12], [-18, 22], [18, 22]].forEach(([x, z]) => createBloodyGhost('CRYING_CORNER', x, z));
+    // 6 Laughing Path Ghosts (swaying directly on foggy dirt paths & intersections)
+    [[0, 34], [-14, 10], [14, 10], [0, -14], [-18, -28], [18, -28]].forEach(([x, z]) => createBloodyGhost('LAUGHING_PATH', x, z));
+    // 5 Bloody Floor Crawlers (clinic checkered floor, mansion corridor, crossroads)
+    [[40, 4], [46, 10], [-42, 6], [-36, -2], [4, -4]].forEach(([x, z]) => createBloodyGhost('CRAWLER', x, z));
+    // 4 Tall Floating Bloody Specters (Well, Graveyards, Escape Gate Patrol)
+    [[0, 12], [-32, -44], [32, -44], [0, -56]].forEach(([x, z]) => createBloodyGhost('SPECTER', x, z));
 
-    const player = {
-      pos: new THREE.Vector3(0, 1.7, 18),
-      yaw: 0,
-      pitch: 0,
-      stamina: 100,
-      battery: 100,
-      flashlightOn: true,
-      crouching: false,
-      carryingSeal: false,
-      sealsBurned: 0,
-      abilityCooldown: 0,
-      abilityActiveTimer: 0,
-      downed: false
+    // =========================================================================
+    // 8. THIRD-PERSON PLAYERS (P1 & P2) WITH FORWARD-FACING 3D CHARACTERS
+    // =========================================================================
+    function createNameplateSprite(text, hexColor) {
+      const c = document.createElement('canvas');
+      c.width = 256; c.height = 64;
+      const ctx = c.getContext('2d');
+      ctx.fillStyle = 'rgba(0,0,0,0.7)';
+      ctx.fillRect(24, 12, 208, 40);
+      ctx.strokeStyle = hexColor; ctx.lineWidth = 3;
+      ctx.strokeRect(24, 12, 208, 40);
+      ctx.fillStyle = '#ffffff'; ctx.font = 'bold 26px monospace'; ctx.textAlign = 'center';
+      ctx.fillText(text, 128, 40);
+      const tex = new THREE.CanvasTexture(c);
+      const sp = new THREE.Sprite(new THREE.SpriteMaterial({ map: tex, transparent: true }));
+      sp.scale.set(1.6, 0.4, 1);
+      sp.position.y = 2.25;
+      return sp;
+    }
+
+    function createPlayerModel(charId, label) {
+      const ch = CHARACTERS[charId];
+      const root = new THREE.Group();
+      const rig = new THREE.Group();
+
+      // Torso (School Jacket / Cardigan)
+      const torso = new THREE.Mesh(
+        new THREE.BoxGeometry(0.48, 0.68, 0.28),
+        new THREE.MeshStandardMaterial({ color: ch.outfit, roughness: 0.85 })
+      );
+      torso.position.y = 1.05;
+      rig.add(torso);
+
+      // Skirt or Trousers + Legs
+      const legMat = new THREE.MeshStandardMaterial({ color: ch.skirt ? 0x18181b : 0x1e293b, roughness: 0.9 });
+      if (ch.skirt) {
+        const sk = new THREE.Mesh(new THREE.ConeGeometry(0.32, 0.42, 10), new THREE.MeshStandardMaterial({ color: ch.shrine ? 0x991b1b : 0x1f2937 }));
+        sk.position.y = 0.62; rig.add(sk);
+      }
+      const lLeg = new THREE.Mesh(new THREE.CylinderGeometry(0.08, 0.07, 0.65, 6), legMat); lLeg.position.set(-0.12, 0.34, 0);
+      const rLeg = new THREE.Mesh(new THREE.CylinderGeometry(0.08, 0.07, 0.65, 6), legMat); rLeg.position.set(0.12, 0.34, 0);
+      rig.add(lLeg, rLeg);
+
+      // Head & Hair
+      const head = new THREE.Mesh(new THREE.SphereGeometry(0.19, 10, 10), new THREE.MeshStandardMaterial({ color: 0xf1d2b6, roughness: 0.7 }));
+      head.position.y = 1.56; rig.add(head);
+      const hair = new THREE.Mesh(new THREE.SphereGeometry(0.205, 10, 10), new THREE.MeshStandardMaterial({ color: ch.hair, roughness: 0.85 }));
+      hair.position.set(0, 1.6, 0.04); rig.add(hair);
+
+      if (ch.twinTails) {
+        const tGeo = new THREE.CylinderGeometry(0.05, 0.03, 0.45, 6);
+        const tL = new THREE.Mesh(tGeo, new THREE.MeshStandardMaterial({ color: ch.hair })); tL.position.set(-0.22, 1.42, 0.06);
+        const tR = new THREE.Mesh(tGeo, new THREE.MeshStandardMaterial({ color: ch.hair })); tR.position.set(0.22, 1.42, 0.06);
+        rig.add(tL, tR);
+      }
+
+      // Arms (Right arm holds flashlight pointing FORWARD along -Z)
+      const armMat = new THREE.MeshStandardMaterial({ color: ch.outfit, roughness: 0.85 });
+      const lArm = new THREE.Mesh(new THREE.CylinderGeometry(0.065, 0.055, 0.56, 6), armMat); lArm.position.set(-0.3, 1.02, 0);
+      const rArm = new THREE.Mesh(new THREE.CylinderGeometry(0.065, 0.055, 0.56, 6), armMat); rArm.position.set(0.3, 1.05, -0.18); rArm.rotation.x = Math.PI / 2.4;
+      rig.add(lArm, rArm);
+
+      // Flashlight shining straight ahead (-Z) from right hand!
+      const spot = new THREE.SpotLight(0xfff4e0, 3.6, 44, Math.PI / 4.2, 0.5, 1.25);
+      spot.position.set(0.3, 1.15, -0.42);
+      const target = new THREE.Object3D();
+      target.position.set(0.3, 0.9, -12);
+      rig.add(spot, target);
+      spot.target = target;
+
+      const nameplate = createNameplateSprite(label, ch.hex);
+      root.add(rig, nameplate);
+      scene.add(root);
+      return { root, rig, lLeg, rLeg, spot, nameplate };
+    }
+
+    function createPlayerState(index, charId, startX, startZ) {
+      const ch = CHARACTERS[charId];
+      const model = createPlayerModel(charId, `P${index + 1}: ${ch.name.toUpperCase()}`);
+      const cam = new THREE.PerspectiveCamera(70, window.innerWidth / window.innerHeight, 0.1, 160);
+      return {
+        index, charId, model, cam,
+        pos: new THREE.Vector3(startX, 0, startZ),
+        yaw: 0, pitch: 0.18,
+        stamina: ch.maxStam, flashlightOn: true, crouching: false,
+        downed: false, escaped: false,
+        abilityCd: 0, abilityTimer: 0,
+        walkPhase: 0, scareCd: 0, lookBack: false
+      };
+    }
+
+    let players = [];
+    let gameMode = '2P'; // '2P' | '1P'
+    let p1Selected = 'yayoi';
+    let p2Selected = 'fuki';
+    let gamePhase = 'MENU'; // MENU | PLAYING | PAUSED | ENDED
+    let sealsBroken = 0;
+    let escapeUnlocked = false;
+    let lightningTimer = 8;
+
+    // =========================================================================
+    // 9. MENU UI SETUP & EVENT HANDLERS
+    // =========================================================================
+    function renderCharGrid(gridId, currentId, onSelect) {
+      const grid = document.getElementById(gridId);
+      grid.innerHTML = '';
+      Object.values(CHARACTERS).forEach((ch) => {
+        const div = document.createElement('div');
+        div.className = `char-pill rounded-lg p-2 cursor-pointer ${ch.id === currentId ? 'selected' : ''}`;
+        div.innerHTML = `
+          <div class="flex items-center justify-between">
+            <span class="text-xs font-bold text-white">${ch.name.toUpperCase()}</span>
+            <span class="text-[9px] px-1.5 py-0.5 rounded bg-black/70" style="color:${ch.hex}">${ch.tag}</span>
+          </div>
+          <div class="text-[10px] text-amber-300 mt-1 font-bold">${ch.ability}</div>
+          <div class="text-[9px] text-zinc-400 leading-tight">${ch.abilityDesc}</div>
+        `;
+        div.addEventListener('click', () => {
+          audio.init(); audio.playClick();
+          onSelect(ch.id);
+          renderCharGrid(gridId, ch.id, onSelect);
+        });
+        grid.appendChild(div);
+      });
+    }
+
+    renderCharGrid('p1CharGrid', p1Selected, (id) => { p1Selected = id; });
+    renderCharGrid('p2CharGrid', p2Selected, (id) => { p2Selected = id; });
+
+    document.getElementById('mode2PBtn').addEventListener('click', () => {
+      gameMode = '2P';
+      document.getElementById('mode2PBtn').classList.add('mode-active');
+      document.getElementById('mode1PBtn').classList.remove('mode-active');
+      document.getElementById('p2SelectorPanel').classList.remove('hidden');
+      document.getElementById('charSelectContainer').classList.add('lg:grid-cols-2');
+    });
+    document.getElementById('mode1PBtn').addEventListener('click', () => {
+      gameMode = '1P';
+      document.getElementById('mode1PBtn').classList.add('mode-active');
+      document.getElementById('mode2PBtn').classList.remove('mode-active');
+      document.getElementById('p2SelectorPanel').classList.add('hidden');
+      document.getElementById('charSelectContainer').classList.remove('lg:grid-cols-2');
+    });
+
+    const syncVol = (v) => {
+      audio.setVolume(parseFloat(v));
+      document.getElementById('volumeSlider').value = v;
+      document.getElementById('pauseVolSlider').value = v;
     };
-
-    const keys = {};
-    let pointerLocked = false;
-    let lightningTimer = 9;
-    let whisperCooldown = 14;
-    let clockSeconds = 2 * 3600 + 44 * 60;
-
-    // Keyboard & Mouse Listeners
-    window.addEventListener('keydown', (e) => {
-      keys[e.code] = true;
-      if (gamePhase === 'PLAYING') {
-        if (e.code === 'KeyF') toggleFlashlight();
-        if (e.code === 'KeyC' || e.code === 'ControlLeft') player.crouching = !player.crouching;
-        if (e.code === 'KeyE') tryInteract();
-        if (e.code === 'KeyQ') trySpecialAbility();
-        if (e.code === 'KeyG') sendPanicPing();
-        if (e.code === 'Escape') togglePause();
-      } else if (gamePhase === 'PAUSED' && e.code === 'Escape') {
-        togglePause();
-      }
-    });
-    window.addEventListener('keyup', (e) => { keys[e.code] = false; });
-
-    canvas.addEventListener('click', () => {
-      if (gamePhase === 'PLAYING' && !pointerLocked && canvas.requestPointerLock) {
-        canvas.requestPointerLock();
-      }
+    document.getElementById('volumeSlider').addEventListener('input', (e) => syncVol(e.target.value));
+    document.getElementById('pauseVolSlider').addEventListener('input', (e) => syncVol(e.target.value));
+    document.getElementById('testScareBtn').addEventListener('click', () => {
+      audio.init();
+      triggerPaneJumpscare('globalJumpscare', 'globalJumpscareCanvas', -1, 1350);
     });
 
-    document.addEventListener('pointerlockchange', () => {
-      pointerLocked = document.pointerLockElement === canvas;
-    });
-
-    window.addEventListener('mousemove', (e) => {
-      if (gamePhase === 'PLAYING' && pointerLocked) {
-        player.yaw -= e.movementX * 0.0022 * sensitivity;
-        player.pitch = Math.max(-Math.PI / 2.2, Math.min(Math.PI / 2.2, player.pitch - e.movementY * 0.0022 * sensitivity));
-      }
-    });
-
-    // Helper: Show eerie whisper/alert banner
-    let bannerTimeout = null;
-    function showWhisperBanner(text, duration = 3000) {
-      const el = document.getElementById('whisperBanner');
-      el.textContent = text;
-      el.style.opacity = '1';
-      clearTimeout(bannerTimeout);
-      bannerTimeout = setTimeout(() => { el.style.opacity = '0'; }, duration);
+    function showPlayerAlert(idx, msg, dur = 2600) {
+      const el = document.getElementById(`p${idx + 1}Alert`);
+      if (!el) return;
+      el.textContent = msg; el.style.opacity = '1';
+      clearTimeout(el._t);
+      el._t = setTimeout(() => { el.style.opacity = '0'; }, dur);
     }
 
-    function toggleFlashlight() {
-      if (player.battery <= 0) {
-        player.flashlightOn = false;
-        return;
+    function startGame() {
+      audio.init();
+      // Clear old player models
+      players.forEach(p => scene.remove(p.model.root));
+      players = [];
+
+      sealsBroken = 0;
+      escapeUnlocked = false;
+      chainGroup.visible = true;
+      beaconMat.color.setHex(0xcc0000);
+      escapeLight.color.setHex(0xff1111);
+      goalRingMat.color.setHex(0xaa0000);
+
+      seals.forEach(s => { s.broken = false; s.mesh.visible = true; });
+      ghosts.forEach(g => {
+        g.group.position.copy(g.home);
+        g.triggered = false; g.stunTimer = 0;
+      });
+
+      document.getElementById('sealCountSpan').textContent = '0 / 5';
+      document.getElementById('missionTitle').innerHTML = 'BREAK 5 CURSED BLOOD SEALS: <span id="sealCountSpan" class="text-white">0 / 5</span>';
+      document.getElementById('missionSub').textContent = 'Survive the bloody ghosts & shatter the chains on the North Escape Gate';
+
+      if (gameMode === '2P') {
+        players.push(createPlayerState(0, p1Selected, -2.5, 62));
+        players.push(createPlayerState(1, p2Selected, 2.5, 62));
+        document.getElementById('hudGrid').className = 'w-full h-full grid grid-cols-2';
+        document.getElementById('p2Pane').classList.remove('hidden');
+        document.getElementById('p1PartnerDist').classList.remove('hidden');
+        document.getElementById('splitDivider').style.display = 'block';
+      } else {
+        players.push(createPlayerState(0, p1Selected, 0, 62));
+        document.getElementById('hudGrid').className = 'w-full h-full grid grid-cols-1';
+        document.getElementById('p2Pane').classList.add('hidden');
+        document.getElementById('p1PartnerDist').classList.add('hidden');
+        document.getElementById('splitDivider').style.display = 'none';
       }
-      player.flashlightOn = !player.flashlightOn;
-      audio.playClick();
+
+      players.forEach((p, i) => {
+        const ch = CHARACTERS[p.charId];
+        document.getElementById(`p${i + 1}NameTag`).textContent = `P${i + 1}: ${ch.name.toUpperCase()}`;
+        document.getElementById(`p${i + 1}AbilityName`).textContent = ch.ability;
+        document.getElementById(`p${i + 1}DownedBanner`).classList.add('hidden');
+      });
+
+      gamePhase = 'PLAYING';
+      document.getElementById('menuScreen').classList.add('hidden');
+      document.getElementById('endModal').classList.add('hidden');
+      document.getElementById('pauseModal').classList.add('hidden');
+      document.getElementById('hudContainer').classList.remove('hidden');
+      showPlayerAlert(0, 'BREAK ALL 5 BLOOD SEALS TO UNLOCK THE NORTH ESCAPE GATE!', 3600);
+      if (gameMode === '2P') showPlayerAlert(1, 'STAY TOGETHER! REVIVE EACH OTHER IF CAUGHT!', 3600);
     }
 
-    function sendPanicPing() {
-      showWhisperBanner(`${CHARACTERS[selectedCharId].name.toUpperCase()}: "SHE'S RIGHT BEHIND ME!!"`, 2800);
-      audio.playWhisper(0);
-      if (mpRoomCode) syncPlayerToCloud(true);
-    }
+    document.getElementById('startEscapeBtn').addEventListener('click', startGame);
+    document.getElementById('retryBtn').addEventListener('click', startGame);
 
-    function trySpecialAbility() {
-      if (player.abilityCooldown > 0) return;
-      const ch = CHARACTERS[selectedCharId];
-      player.abilityCooldown = ch.abilityCooldown;
-
-      if (selectedCharId === 'yayoi') {
-        player.stamina = ch.maxStamina;
-        player.abilityActiveTimer = 5.0;
-        showWhisperBanner('ADRENALINE SURGE! RUN!', 2200);
-      } else if (selectedCharId === 'fuki') {
-        player.abilityActiveTimer = 7.0;
-        showWhisperBanner('SPIRIT SENSE ACTIVE — HANAFUKIMI REVEALED', 2600);
-      } else if (selectedCharId === 'hanami') {
-        player.abilityActiveTimer = 6.0;
-        showWhisperBanner('SHADOW CLOAK — CONCEALED IN DARKNESS', 2400);
-      } else if (selectedCharId === 'suzu') {
-        audio.playSuzuBell();
-        triggerGamepadRumble(0.5, 0.8, 350);
-        const dist = player.pos.distanceTo(ghostGroup.position);
-        if (dist < 22) {
-          ghostState.mode = 'STUNNED';
-          ghostState.stunTimer = 5.0;
-          showWhisperBanner('SACRED SUZU BELL REPELLED HANAFUKIMI!', 2600);
-        } else {
-          showWhisperBanner('SACRED BELL RINGS THROUGH THE FOG...', 2200);
-        }
-      }
-    }
-
-    function tryInteract() {
-      // 1. Check nearby uncollected seal
-      if (!player.carryingSeal) {
-        for (const s of sealMeshes) {
-          if (!s.collected && player.pos.distanceTo(s.mesh.position) < 3.2) {
-            s.collected = true;
-            s.mesh.visible = false;
-            player.carryingSeal = true;
-            audio.playWaterphone(player.sealsBurned + 1);
-            triggerGamepadRumble(0.4, 0.6, 250);
-            showWhisperBanner('CURSED OFUDA SEAL OBTAINED! BRING IT TO THE CENTRAL SHRINE ALTAR!', 3500);
-            return;
-          }
-        }
-      }
-
-      // 2. Burn carried seal at Central Shrine Altar (0, 0)
-      if (player.carryingSeal && Math.hypot(player.pos.x, player.pos.z) < 4.5) {
-        player.carryingSeal = false;
-        player.sealsBurned++;
-        audio.playSuzuBell();
-        audio.playThunder();
-        triggerGamepadRumble(0.6, 0.9, 400);
-        document.getElementById('sealsBurnedCount').textContent = player.sealsBurned;
-
-        if (player.sealsBurned >= 7) {
-          triggerVictory();
-        } else {
-          showWhisperBanner(`SEAL BURNED (${player.sealsBurned}/7) — HANAFUKIMI GROWS ANGRIER!`, 3500);
-          // Escalate fog redness
-          scene.fog.color.setRGB(0.04 + player.sealsBurned * 0.015, 0.015, 0.025);
-        }
-        return;
-      }
-
-      // 3. Revive downed teammate
-      for (const id in remotePlayers) {
-        const rp = remotePlayers[id];
-        if (rp.downed && player.pos.distanceTo(rp.group.position) < 3.5) {
-          rp.downed = false;
-          rp.group.rotation.z = 0;
-          showWhisperBanner(`REVIVED ${CHARACTERS[rp.charId].name.toUpperCase()}!`, 2400);
-          return;
-        }
-      }
-    }
-
-    function triggerVictory() {
-      gamePhase = 'VICTORY';
+    function returnToMenu() {
+      gamePhase = 'MENU';
       if (document.exitPointerLock) document.exitPointerLock();
-      document.getElementById('hudScreen').classList.add('hidden');
-      document.getElementById('victoryModal').classList.remove('hidden');
-      document.getElementById('victoryModal').classList.add('flex');
+      document.getElementById('hudContainer').classList.add('hidden');
+      document.getElementById('splitDivider').style.display = 'none';
+      document.getElementById('pauseModal').classList.add('hidden');
+      document.getElementById('endModal').classList.add('hidden');
+      document.getElementById('menuScreen').classList.remove('hidden');
     }
+    document.getElementById('quitBtn').addEventListener('click', returnToMenu);
+    document.getElementById('endMenuBtn').addEventListener('click', returnToMenu);
+    document.getElementById('resumeBtn').addEventListener('click', () => {
+      gamePhase = 'PLAYING';
+      document.getElementById('pauseModal').classList.add('hidden');
+      document.getElementById('pauseModal').classList.remove('flex');
+    });
 
     function togglePause() {
       if (gamePhase === 'PLAYING') {
@@ -1818,8 +1587,121 @@
       }
     }
 
+    // =========================================================================
+    // 10. KEYBOARD, 1P MOUSE & PLAYER ACTIONS
+    // =========================================================================
+    const keys = {};
+    window.addEventListener('keydown', (e) => {
+      keys[e.code] = true;
+      if (gamePhase === 'PLAYING') {
+        if (e.code === 'Escape') togglePause();
+        // P1 Keyboard Actions
+        if (players[0] && !players[0].downed) {
+          if (e.code === 'KeyF') toggleLight(players[0]);
+          if (e.code === 'KeyC') players[0].crouching = !players[0].crouching;
+          if (e.code === 'KeyR') doInteract(players[0]);
+          if (e.code === 'KeyG') doSpecial(players[0]);
+        }
+        // P2 Keyboard Actions
+        if (players[1] && !players[1].downed) {
+          if (e.code === 'KeyL') toggleLight(players[1]);
+          if (e.code === 'KeyM') players[1].crouching = !players[1].crouching;
+          if (e.code === 'Enter') doInteract(players[1]);
+          if (e.code === 'KeyP') doSpecial(players[1]);
+        }
+      } else if (gamePhase === 'PAUSED' && e.code === 'Escape') {
+        togglePause();
+      }
+    });
+    window.addEventListener('keyup', (e) => { keys[e.code] = false; });
+
+    // Optional Mouse Orbit in 1P Mode
+    canvas.addEventListener('click', () => {
+      if (gamePhase === 'PLAYING' && gameMode === '1P' && canvas.requestPointerLock) {
+        canvas.requestPointerLock();
+      }
+    });
+    window.addEventListener('mousemove', (e) => {
+      if (gamePhase === 'PLAYING' && gameMode === '1P' && document.pointerLockElement === canvas && players[0]) {
+        players[0].yaw -= e.movementX * 0.0024;
+        players[0].pitch = Math.max(-0.25, Math.min(0.65, players[0].pitch + e.movementY * 0.002));
+      }
+    });
+
+    function toggleLight(p) {
+      p.flashlightOn = !p.flashlightOn;
+      p.model.spot.intensity = p.flashlightOn ? 3.6 : 0;
+      audio.playClick();
+    }
+
+    function doSpecial(p) {
+      if (p.abilityCd > 0) return;
+      const ch = CHARACTERS[p.charId];
+      p.abilityCd = ch.cd;
+      if (p.charId === 'yayoi') {
+        p.stamina = ch.maxStam; p.abilityTimer = 5.0;
+        showPlayerAlert(p.index, 'ADRENALINE SPRINT ACTIVE!', 2200);
+      } else if (p.charId === 'fuki') {
+        p.abilityTimer = 6.0;
+        showPlayerAlert(p.index, 'SPIRIT SENSE — ALL BLOODY GHOSTS REVEALED!', 2600);
+      } else if (p.charId === 'hanami') {
+        p.abilityTimer = 5.0;
+        showPlayerAlert(p.index, 'SHADOW CLOAK — GHOSTS CANNOT SEE YOU!', 2400);
+      } else if (p.charId === 'suzu') {
+        audio.playSuzuBell();
+        rumblePad(p.index, 0.5, 0.8, 350);
+        let stunned = 0;
+        ghosts.forEach(g => {
+          if (g.group.position.distanceTo(p.pos) < 20) { g.stunTimer = 4.5; stunned++; }
+        });
+        showPlayerAlert(p.index, stunned > 0 ? `SACRED BELL STUNNED ${stunned} GHOSTS!` : 'SACRED BELL ECHOES...', 2400);
+      }
+    }
+
+    function doInteract(p) {
+      // 1. Revive downed partner in 2P
+      if (gameMode === '2P') {
+        const partner = players[p.index === 0 ? 1 : 0];
+        if (partner && partner.downed && p.pos.distanceTo(partner.pos) < 3.5) {
+          partner.downed = false;
+          partner.model.rig.rotation.z = 0;
+          document.getElementById(`p${partner.index + 1}DownedBanner`).classList.add('hidden');
+          showPlayerAlert(p.index, `REVIVED ${CHARACTERS[partner.charId].name.toUpperCase()}!`, 2400);
+          showPlayerAlert(partner.index, 'YOU WERE REVIVED! RUN!', 2400);
+          return;
+        }
+      }
+
+      // 2. Break nearby Blood Seal
+      for (const s of seals) {
+        if (!s.broken && p.pos.distanceTo(s.pos) < 3.4) {
+          s.broken = true;
+          s.mesh.visible = false;
+          sealsBroken++;
+          audio.playSuzuBell();
+          audio.playThunder();
+          rumblePad(p.index, 0.6, 0.9, 350);
+
+          if (sealsBroken >= 5) {
+            escapeUnlocked = true;
+            chainGroup.visible = false;
+            beaconMat.color.setHex(0x10b981); // Bright Emerald/Gold Escape Beacon!
+            escapeLight.color.setHex(0x34d399);
+            goalRingMat.color.setHex(0x34d399);
+            document.getElementById('missionTitle').innerHTML = '<span class="text-emerald-400">CHAINS SHATTERED! RUN TO THE NORTH ESCAPE GATE!</span>';
+            document.getElementById('missionSub').textContent = 'Follow the giant glowing GREEN sky-beam to the North Torii Gate!';
+            players.forEach(pl => showPlayerAlert(pl.index, 'ESCAPE GATE OPEN! RUN NORTH NOW!!', 4000));
+          } else {
+            document.getElementById('sealCountSpan').textContent = `${sealsBroken} / 5`;
+            players.forEach(pl => showPlayerAlert(pl.index, `BLOOD SEAL BROKEN (${sealsBroken}/5) — GHOSTS ARE ENRAGED!`, 3000));
+          }
+          return;
+        }
+      }
+    }
+
     function checkCollision(nx, nz) {
-      if (Math.abs(nx) > 84 || Math.abs(nz) > 84) return true;
+      if (Math.abs(nx) > 88 || Math.abs(nz) > 88) return true;
       for (const c of colliders) {
         if (nx > c.minX && nx < c.maxX && nz > c.minZ && nz < c.maxZ) return true;
       }
@@ -1827,251 +1709,30 @@
     }
 
     function getAreaName(x, z) {
-      if (Math.hypot(x, z) < 16) return 'CURSED SHRINE ALTAR';
-      if (x < -20 && z < -20) return 'HANAFUKIMI MANSION';
-      if (x > 20 && z < -20) return 'CHECKERED CLINIC';
-      if (x < -20 && z > 20) return 'STONE WELL COURTYARD';
-      if (x > 20 && z > 20) return 'JIZO BAMBOO GRAVEYARD';
+      if (z < -56) return 'NORTH ESCAPE TORII GATE';
+      if (z > 48) return 'SOUTH VILLAGE ENTRANCE';
+      if (x < -24 && Math.abs(z - 4) < 20) return 'HANAFUKIMI MANSION';
+      if (x > 24 && Math.abs(z - 4) < 20) return 'CHECKERED CURSED CLINIC';
+      if (z < -18) return 'BAMBOO GRAVEYARD';
+      if (Math.hypot(x, z - 6) < 16) return 'CURSED STONE WELL';
       return 'FOGGY VILLAGE PATH';
     }
 
-    // =========================================================================
-    // 11. FIREBASE REAL-TIME MULTIPLAYER + OPTIONAL CLOUDFLARE WEBSOCKET
-    // =========================================================================
-    let db = null, auth = null, myUid = 'local_' + Math.random().toString(36).slice(2, 8);
-    let mpRoomCode = null;
-    let mpUnsub = null;
-    let mpSyncTimer = 0;
-    let customWs = null;
-
-    async function initFirebaseIfAvailable() {
-      if (db) return true;
-      if (typeof __firebase_config === 'undefined') return false;
-      try {
-        const cfg = JSON.parse(__firebase_config);
-        const app = initializeApp(cfg);
-        auth = getAuth(app);
-        db = getFirestore(app);
-        if (typeof __initial_auth_token !== 'undefined' && __initial_auth_token) {
-          await signInWithCustomToken(auth, __initial_auth_token);
-        } else {
-          await signInAnonymously(auth);
-        }
-        myUid = auth.currentUser?.uid || myUid;
-        return true;
-      } catch (e) {
-        console.warn('Firebase unavailable, using local/WS mode:', e);
-        return false;
-      }
-    }
-
-    async function createOrJoinRoom(code, isCreate) {
-      const wsBase = document.getElementById('wsUrlInput').value.trim();
-      mpRoomCode = code.toUpperCase();
-      document.getElementById('hudRoomBadge').textContent = `ROOM: ${mpRoomCode}`;
-      document.getElementById('hudRoomBadge').classList.remove('hidden');
-
-      if (wsBase) {
-        try {
-          customWs = new WebSocket(wsBase + mpRoomCode);
-          customWs.onmessage = (ev) => {
-            const msg = JSON.parse(ev.data);
-            if (msg.uid && msg.uid !== myUid) updateRemotePlayerMesh(msg.uid, msg);
-          };
-        } catch (e) { console.warn('Custom WS failed:', e); }
-      }
-
-      const ok = await initFirebaseIfAvailable();
-      if (ok && db && auth.currentUser) {
-        const roomRef = doc(db, 'artifacts', APP_ID, 'public', 'data', 'hanafukimi_rooms', mpRoomCode);
-        if (isCreate) {
-          await setDoc(roomRef, { createdAt: Date.now(), sealsBurned: 0, players: {} }, { merge: true });
-        }
-        if (mpUnsub) mpUnsub();
-        mpUnsub = onSnapshot(roomRef, (snap) => {
-          const data = snap.data();
-          if (!data || !data.players) return;
-          for (const [uid, pdata] of Object.entries(data.players)) {
-            if (uid === myUid) continue;
-            updateRemotePlayerMesh(uid, pdata);
-          }
-        }, (err) => console.warn('Room sync error:', err));
-      }
-    }
-
-    function updateRemotePlayerMesh(uid, data) {
-      if (!remotePlayers[uid]) {
-        const grp = createSurvivorMesh(data.charId || 'fuki');
-        remotePlayers[uid] = { id: uid, charId: data.charId || 'fuki', group: grp, downed: false, isAI: false };
-      }
-      const rp = remotePlayers[uid];
-      rp.group.position.set(data.x || 0, 0, data.z || 14);
-      rp.group.rotation.y = data.yaw || 0;
-      rp.downed = !!data.downed;
-      rp.group.rotation.z = rp.downed ? Math.PI / 2 : 0;
-      if (data.ping) showWhisperBanner(`${CHARACTERS[rp.charId].name.toUpperCase()} SENT A PANIC PING!`, 2400);
-    }
-
-    async function syncPlayerToCloud(ping = false) {
-      const payload = {
-        uid: myUid,
-        charId: selectedCharId,
-        x: +player.pos.x.toFixed(2),
-        z: +player.pos.z.toFixed(2),
-        yaw: +player.yaw.toFixed(2),
-        downed: player.downed,
-        ping
-      };
-      if (customWs && customWs.readyState === 1) {
-        customWs.send(JSON.stringify(payload));
-      }
-      if (db && auth?.currentUser && mpRoomCode) {
-        try {
-          const roomRef = doc(db, 'artifacts', APP_ID, 'public', 'data', 'hanafukimi_rooms', mpRoomCode);
-          await updateDoc(roomRef, { [`players.${myUid}`]: payload });
-        } catch (_) {}
-      }
-    }
-
-    // =========================================================================
-    // 12. START GAME & UI BINDINGS
-    // =========================================================================
-    function startGame(mode) {
-      audio.init();
-      gameMode = mode;
-      gamePhase = 'PLAYING';
-
-      const ch = CHARACTERS[selectedCharId];
-      player.pos.set(0, 1.7, 18);
-      player.yaw = 0;
-      player.pitch = 0;
-      player.stamina = ch.maxStamina;
-      player.battery = 100;
-      player.flashlightOn = true;
-      player.crouching = false;
-      player.carryingSeal = false;
-      player.sealsBurned = 0;
-      player.abilityCooldown = 0;
-      player.abilityActiveTimer = 0;
-      player.downed = false;
-
-      flashlight.color.setHex(ch.color);
-      flashlight.distance = ch.flashlightRange;
-      flashlight.angle = ch.flashlightAngle;
-
-      // Reset seals
-      sealMeshes.forEach(s => { s.collected = false; s.mesh.visible = true; });
-      document.getElementById('sealsBurnedCount').textContent = '0';
-      document.getElementById('abilityName').textContent = ch.abilityName;
-
-      // Spawn Ghost far enough initially
-      ghostGroup.position.set(-36, 0, -40);
-      ghostState.mode = 'STALK';
-      ghostState.stunTimer = 0;
-
-      if (mode === 'AI_SQUAD') {
-        spawnAISquad(selectedCharId);
-      } else if (mode === 'SOLO') {
-        Object.values(remotePlayers).forEach(p => scene.remove(p.group));
-        for (const k in remotePlayers) delete remotePlayers[k];
-      }
-
-      document.getElementById('menuScreen').classList.add('hidden');
-      document.getElementById('hudScreen').classList.remove('hidden');
-      document.getElementById('hudScreen').classList.add('flex');
-
-      showWhisperBanner('FIND THE 7 CURSED SEALS... DO NOT LOOK BACK.', 3600);
-      if (canvas.requestPointerLock) canvas.requestPointerLock();
-    }
-
-    // Character Selection Clicks
-    document.querySelectorAll('.char-card').forEach(card => {
-      card.addEventListener('click', () => {
-        audio.init();
-        audio.playClick();
-        document.querySelectorAll('.char-card').forEach(c => c.classList.remove('selected'));
-        card.classList.add('selected');
-        selectedCharId = card.dataset.char;
-      });
-    });
-
-    document.getElementById('playAISquadBtn').addEventListener('click', () => startGame('AI_SQUAD'));
-    document.getElementById('playSoloBtn').addEventListener('click', () => startGame('SOLO'));
-
-    document.getElementById('createRoomBtn').addEventListener('click', async () => {
-      const code = Math.random().toString(36).substring(2, 6).toUpperCase();
-      document.getElementById('roomCodeInput').value = code;
-      await createOrJoinRoom(code, true);
-      startGame('MULTIPLAYER');
-    });
-
-    document.getElementById('joinRoomBtn').addEventListener('click', async () => {
-      const code = document.getElementById('roomCodeInput').value.trim().toUpperCase();
-      if (code.length < 3) {
-        document.getElementById('mpStatusText').textContent = 'Enter a valid 4-letter Room Code!';
-        return;
-      }
-      await createOrJoinRoom(code, false);
-      startGame('MULTIPLAYER');
-    });
-
-    // Audio & Settings UI
-    const syncVol = (val) => {
-      audio.setVolume(parseFloat(val));
-      document.getElementById('volumeSlider').value = val;
-      document.getElementById('pauseVolumeSlider').value = val;
-    };
-    document.getElementById('volumeSlider').addEventListener('input', (e) => syncVol(e.target.value));
-    document.getElementById('pauseVolumeSlider').addEventListener('input', (e) => syncVol(e.target.value));
-    document.getElementById('sensSlider').addEventListener('input', (e) => { sensitivity = parseFloat(e.target.value); });
-
-    document.getElementById('scareLevelBtn').addEventListener('click', (e) => {
-      audio.init();
-      audio.scareIntensity = audio.scareIntensity === 2 ? 1 : 2;
-      e.target.textContent = audio.scareIntensity === 2 ? 'SCARE: NIGHTMARE' : 'SCARE: EXTREME';
-    });
-
-    document.getElementById('testScareBtn').addEventListener('click', () => {
-      audio.init();
-      triggerJumpscare(true);
-    });
-
-    document.getElementById('openSettingsBtn').addEventListener('click', () => {
-      document.getElementById('pauseModal').classList.remove('hidden');
-      document.getElementById('pauseModal').classList.add('flex');
-    });
-
-    document.getElementById('resumeBtn').addEventListener('click', () => {
-      document.getElementById('pauseModal').classList.add('hidden');
-      document.getElementById('pauseModal').classList.remove('flex');
-      if (gamePhase === 'PAUSED') gamePhase = 'PLAYING';
-    });
-
-    const returnToMenu = () => {
-      gamePhase = 'MENU';
+    function triggerEndScreen(victory) {
+      gamePhase = 'ENDED';
       if (document.exitPointerLock) document.exitPointerLock();
-      document.getElementById('hudScreen').classList.add('hidden');
-      document.getElementById('pauseModal').classList.add('hidden');
-      document.getElementById('downedModal').classList.add('hidden');
-      document.getElementById('victoryModal').classList.add('hidden');
-      document.getElementById('menuScreen').classList.remove('hidden');
-    };
-    document.getElementById('quitToMenuBtn').addEventListener('click', returnToMenu);
-    document.getElementById('downedMenuBtn').addEventListener('click', returnToMenu);
-    document.getElementById('victoryMenuBtn').addEventListener('click', returnToMenu);
-
-    document.getElementById('respawnBtn').addEventListener('click', () => {
-      player.downed = false;
-      player.pos.set(0, 1.7, 18);
-      ghostGroup.position.set(-38, 0, -38);
-      document.getElementById('downedModal').classList.add('hidden');
-      document.getElementById('downedModal').classList.remove('flex');
-      gamePhase = 'PLAYING';
-      if (canvas.requestPointerLock) canvas.requestPointerLock();
-    });
+      document.getElementById('endJp').textContent = victory ? '脱出成功' : '全滅';
+      document.getElementById('endTitle').textContent = victory ? 'YOU ESCAPED HANAFUKIMI!' : 'CONSUMED BY HANAFUKIMI';
+      document.getElementById('endTitle').style.color = victory ? '#34d399' : '#d40000';
+      document.getElementById('endDesc').textContent = victory
+        ? 'You shattered all 5 Blood Seals and survived the crying & laughing ghosts of the cursed village!'
+        : 'The bloody ghosts dragged you into the darkness. Their laughter still echoes...';
+      document.getElementById('endModal').classList.remove('hidden');
+      document.getElementById('endModal').classList.add('flex');
+    }
 
     // =========================================================================
-    // 13. MAIN 60 FPS ANIMATION & GAMEPLAY LOOP
+    // 11. MAIN 60 FPS GAME LOOP & SPLIT-SCREEN RENDERER
     // =========================================================================
     let lastTime = performance.now();
 
@@ -2080,348 +1741,373 @@
       const dt = Math.min(0.05, (now - lastTime) / 1000);
       lastTime = now;
 
-      // Poll PS5 DualSense Controller every frame
-      let padMoveX = 0, padMoveY = 0, padLookX = 0, padLookY = 0, padSprint = false;
-      const pads = navigator.getGamepads ? navigator.getGamepads() : [];
-      const pad = activeGamepadIndex !== null ? pads[activeGamepadIndex] : pads[0];
-      if (pad) {
-        if (activeGamepadIndex === null) {
-          activeGamepadIndex = pad.index;
-          updateGamepadUI(pad.id);
-        }
-        const dz = 0.15;
-        if (Math.abs(pad.axes[0]) > dz) padMoveX = pad.axes[0];
-        if (Math.abs(pad.axes[1]) > dz) padMoveY = pad.axes[1];
-        if (Math.abs(pad.axes[2]) > dz) padLookX = pad.axes[2];
-        if (Math.abs(pad.axes[3]) > dz) padLookY = pad.axes[3];
-        padSprint = pad.buttons[7]?.pressed || pad.buttons[10]?.pressed; // R2 or L3
-
-        // Edge-triggered PS5 Buttons
-        const justPressed = (idx) => pad.buttons[idx]?.pressed && !prevPadButtons[idx];
-        if (gamePhase === 'PLAYING') {
-          if (justPressed(0)) tryInteract();         // Cross
-          if (justPressed(1)) player.crouching = !player.crouching; // Circle
-          if (justPressed(2)) trySpecialAbility();   // Square
-          if (justPressed(3)) sendPanicPing();       // Triangle
-          if (justPressed(4) || justPressed(6)) toggleFlashlight(); // L1 / L2
-          if (justPressed(9)) togglePause();         // Options
-        } else if (gamePhase === 'PAUSED' && justPressed(9)) {
-          togglePause();
-        }
-        for (let i = 0; i < 16; i++) prevPadButtons[i] = !!pad.buttons[i]?.pressed;
-      }
-
-      // Animate Environment (Rain, Curtains, Altar Flame, Flickering Clinic Lights, Lightning)
+      // Rain & Atmosphere
       const rArr = rainSystem.geometry.attributes.position.array;
       for (let i = 0; i < rainCount; i++) {
-        rArr[i * 3 + 1] -= dt * 24;
-        if (rArr[i * 3 + 1] < 0) {
-          rArr[i * 3] = camera.position.x + (Math.random() - 0.5) * 55;
-          rArr[i * 3 + 1] = 24 + Math.random() * 4;
-          rArr[i * 3 + 2] = camera.position.z + (Math.random() - 0.5) * 55;
-        }
+        rArr[i * 3 + 1] -= dt * 25;
+        if (rArr[i * 3 + 1] < 0) rArr[i * 3 + 1] = 26;
       }
       rainSystem.geometry.attributes.position.needsUpdate = true;
-
-      curtains.forEach((c, i) => { c.rotation.y = Math.sin(now * 0.002 + i) * 0.14; });
-      altarFlame.scale.y = 0.85 + Math.sin(now * 0.015) * 0.22;
-      altarLight.intensity = 1.9 + Math.sin(now * 0.018) * 0.45;
-      flickeringLights.forEach(fl => { fl.intensity = Math.random() < 0.08 ? 0.1 : 1.4; });
+      curtains.forEach((c, i) => { c.rotation.y = Math.sin(now * 0.002 + i) * 0.16; });
+      flickLights.forEach(fl => { fl.intensity = Math.random() < 0.09 ? 0.1 : 1.6; });
+      seals.forEach((s, i) => { if (!s.broken) { s.mesh.rotation.y = now * 0.002 + i; s.mesh.position.y = s.pos.y + Math.sin(now * 0.003 + i) * 0.15; } });
 
       // Lightning Flashes
       lightningTimer -= dt;
+      let lightningStrike = false;
       if (lightningTimer <= 0) {
-        lightningLight.intensity = 3.8;
+        lightningLight.intensity = 4.0;
+        lightningStrike = true;
         audio.playThunder();
-        triggerGamepadRumble(0.3, 0.5, 180);
-        lightningTimer = Math.max(6, 18 - player.sealsBurned * 1.4 + Math.random() * 10);
+        lightningTimer = Math.max(6, 16 - sealsBroken * 1.6 + Math.random() * 8);
       } else if (lightningLight.intensity > 0) {
-        lightningLight.intensity = Math.max(0, lightningLight.intensity - dt * 14);
+        lightningLight.intensity = Math.max(0, lightningLight.intensity - dt * 15);
       }
 
-      // Animate Floating Seals
-      sealMeshes.forEach((s, i) => {
-        if (!s.collected) {
-          s.mesh.rotation.y = now * 0.0018 + i;
-          s.mesh.position.y = s.y + Math.sin(now * 0.003 + i) * 0.16;
-        }
-      });
-
-      // MENU CAMERA PAN
+      // MENU MODE
       if (gamePhase === 'MENU') {
+        updateGamepadBadges();
         const t = now * 0.00018;
-        camera.position.set(Math.sin(t) * 24, 5.5, Math.cos(t) * 24);
-        camera.lookAt(0, 2.2, 0);
-        renderer.render(scene, camera);
+        menuCamera.aspect = window.innerWidth / window.innerHeight;
+        menuCamera.updateProjectionMatrix();
+        menuCamera.position.set(Math.sin(t) * 26, 6.5, 6 + Math.cos(t) * 26);
+        menuCamera.lookAt(0, 2, 6);
+        renderer.setScissorTest(false);
+        renderer.setViewport(0, 0, window.innerWidth, window.innerHeight);
+        renderer.render(scene, menuCamera);
         return;
       }
 
-      if (gamePhase !== 'PLAYING') {
-        renderer.render(scene, camera);
-        return;
-      }
+      if (gamePhase === 'PLAYING') {
+        const pads = navigator.getGamepads ? navigator.getGamepads() : [];
 
-      // --- PLAYER MOVEMENT & CAMERA ---
-      const ch = CHARACTERS[selectedCharId];
-      player.yaw -= padLookX * dt * 2.4 * sensitivity;
-      player.pitch = Math.max(-Math.PI / 2.2, Math.min(Math.PI / 2.2, player.pitch - padLookY * dt * 2.0 * sensitivity));
+        // --- UPDATE EACH PLAYER (P1 & P2) ---
+        players.forEach((p, idx) => {
+          const ch = CHARACTERS[p.charId];
+          const pad = pads[idx];
 
-      let moveFwd = (keys['KeyW'] || keys['ArrowUp'] ? 1 : 0) - (keys['KeyS'] || keys['ArrowDown'] ? 1 : 0) - padMoveY;
-      let moveRight = (keys['KeyD'] || keys['ArrowRight'] ? 1 : 0) - (keys['KeyA'] || keys['ArrowLeft'] ? 1 : 0) + padMoveX;
-      const moveLen = Math.hypot(moveFwd, moveRight);
-      if (moveLen > 1) { moveFwd /= moveLen; moveRight /= moveLen; }
+          if (p.abilityCd > 0) p.abilityCd = Math.max(0, p.abilityCd - dt);
+          if (p.abilityTimer > 0) p.abilityTimer = Math.max(0, p.abilityTimer - dt);
+          if (p.scareCd > 0) p.scareCd = Math.max(0, p.scareCd - dt);
 
-      const wantsSprint = (keys['ShiftLeft'] || keys['ShiftRight'] || padSprint) && moveLen > 0.1 && !player.crouching && player.stamina > 2;
-      const adrenalineBoost = (selectedCharId === 'yayoi' && player.abilityActiveTimer > 0) ? 1.32 : 1.0;
-      const speed = (player.crouching ? ch.crouchSpeed : wantsSprint ? ch.sprintSpeed : ch.walkSpeed) * adrenalineBoost;
+          // Read Inputs (PS5 DualSense + Keyboard Fallback)
+          let mvX = 0, mvY = 0, lookX = 0, lookY = 0, wantSprint = false;
+          p.lookBack = false;
 
-      if (wantsSprint) {
-        player.stamina = Math.max(0, player.stamina - ch.staminaDrain * dt);
-      } else {
-        player.stamina = Math.min(ch.maxStamina, player.stamina + ch.staminaRegen * dt);
-      }
+          if (pad) {
+            const dz = 0.15;
+            if (Math.abs(pad.axes[0]) > dz) mvX = pad.axes[0];
+            if (Math.abs(pad.axes[1]) > dz) mvY = pad.axes[1];
+            if (Math.abs(pad.axes[2]) > dz) lookX = pad.axes[2];
+            if (Math.abs(pad.axes[3]) > dz) lookY = pad.axes[3];
+            wantSprint = pad.buttons[6]?.pressed || pad.buttons[10]?.pressed; // L2 or L3
+            p.lookBack = !!pad.buttons[2]?.pressed; // Square = Look Back
 
-      const sinY = Math.sin(player.yaw), cosY = Math.cos(player.yaw);
-      const dx = (-sinY * moveFwd + cosY * moveRight) * speed * dt;
-      const dz = (-cosY * moveFwd - sinY * moveRight) * speed * dt;
-
-      if (!checkCollision(player.pos.x + dx, player.pos.z)) player.pos.x += dx;
-      if (!checkCollision(player.pos.x, player.pos.z + dz)) player.pos.z += dz;
-
-      // Head bob & Footsteps
-      const targetHeight = player.crouching ? 1.05 : 1.72;
-      const bob = moveLen > 0.1 ? Math.sin(now * (wantsSprint ? 0.015 : 0.009)) * 0.06 : 0;
-      player.pos.y += (targetHeight + bob - player.pos.y) * Math.min(1, dt * 12);
-
-      if (moveLen > 0.15) {
-        audio.stepTimer -= dt;
-        if (audio.stepTimer <= 0) {
-          const area = getAreaName(player.pos.x, player.pos.z);
-          const surf = area === 'CHECKERED CLINIC' ? 'tile' : area === 'HANAFUKIMI MANSION' ? 'wood' : 'mud';
-          audio.playFootstep(surf, player.crouching || selectedCharId === 'hanami');
-          audio.stepTimer = wantsSprint ? 0.32 : player.crouching ? 0.65 : 0.48;
-        }
-      }
-
-      camera.position.copy(player.pos);
-      camera.rotation.y = player.yaw;
-      camera.rotation.x = player.pitch;
-
-      // Flashlight Battery
-      if (player.flashlightOn) {
-        player.battery = Math.max(0, player.battery - dt * 0.65);
-        if (player.battery <= 0) player.flashlightOn = false;
-      } else {
-        player.battery = Math.min(100, player.battery + dt * 1.4);
-      }
-      flashlight.intensity = player.flashlightOn ? (player.battery < 15 && Math.random() < 0.2 ? 0.2 : 3.2) : 0;
-
-      // Ability Timers
-      if (player.abilityCooldown > 0) player.abilityCooldown = Math.max(0, player.abilityCooldown - dt);
-      if (player.abilityActiveTimer > 0) player.abilityActiveTimer = Math.max(0, player.abilityActiveTimer - dt);
-
-      // Creepy Jizo Statues rotate to face you when you look away!
-      const camDir = new THREE.Vector3();
-      camera.getWorldDirection(camDir);
-      jizoStatues.forEach(j => {
-        const toJizo = new THREE.Vector3().subVectors(j.position, player.pos).normalize();
-        if (camDir.dot(toJizo) < 0.25) {
-          j.lookAt(player.pos.x, 0, player.pos.z);
-        }
-      });
-
-      // --- HANAFUKIMI GHOST AI ---
-      const toPlayer = new THREE.Vector3().subVectors(player.pos, ghostGroup.position);
-      toPlayer.y = 0;
-      const ghostDist = toPlayer.length();
-
-      // Calculate 3D stereo pan for audio
-      const rightVec = new THREE.Vector3(cosY, 0, -sinY);
-      const ghostPan = ghostDist > 0.01 ? rightVec.dot(toPlayer.clone().normalize().negate()) : 0;
-
-      // Update Procedural Horror Audio
-      audio.update(dt, ghostDist, ghostPan, player.sealsBurned + 1);
-
-      // Detection radius based on stealth, flashlight, and Hanami's Shadow Cloak
-      const isCloaked = selectedCharId === 'hanami' && player.abilityActiveTimer > 0;
-      let detectRange = (player.flashlightOn ? 32 : 16) * ch.detectRadiusMult;
-      if (player.crouching) detectRange *= 0.65;
-      if (wantsSprint) detectRange += 14;
-      if (isCloaked) detectRange = 4;
-
-      if (ghostState.stunTimer > 0) {
-        ghostState.stunTimer -= dt;
-        ghostHead.rotation.z = Math.sin(now * 0.05) * 0.6;
-      } else {
-        // Ambush behind player occasionally!
-        ghostState.ambushTimer -= dt;
-        if (ghostState.ambushTimer <= 0 && ghostDist > 26 && !isCloaked) {
-          ghostGroup.position.set(
-            player.pos.x + sinY * 11,
-            0,
-            player.pos.z + cosY * 11
-          );
-          audio.playWhisper(ghostPan);
-          showWhisperBanner('...DON\'T TURN AROUND...', 2400);
-          ghostState.ambushTimer = Math.max(14, 28 - player.sealsBurned * 2);
-        }
-
-        // Chase or Stalk
-        const baseSpeed = 3.5 + player.sealsBurned * 0.55;
-        if (ghostDist < detectRange) {
-          ghostState.mode = (getAreaName(ghostGroup.position.x, ghostGroup.position.z) === 'CHECKERED CLINIC' || player.sealsBurned >= 4) ? 'CRAWL' : 'CHASE';
-          const dir = toPlayer.normalize();
-          // Stop-motion jerky horror movement
-          const jerk = Math.sin(now * 0.025) > -0.3 ? 1.15 : 0.35;
-          ghostGroup.position.x += dir.x * baseSpeed * jerk * dt;
-          ghostGroup.position.z += dir.z * baseSpeed * jerk * dt;
-        } else {
-          ghostState.mode = 'STALK';
-          // Slowly drift toward player
-          const dir = toPlayer.normalize();
-          ghostGroup.position.x += dir.x * (baseSpeed * 0.38) * dt;
-          ghostGroup.position.z += dir.z * (baseSpeed * 0.38) * dt;
-        }
-
-        ghostGroup.lookAt(player.pos.x, 0, player.pos.z);
-
-        // Spider-Crawl vs Twitching Standing pose
-        if (ghostState.mode === 'CRAWL') {
-          ghostGroup.position.y = -0.55;
-          ghostGroup.rotation.x = 0.85;
-          ghostHead.rotation.z = Math.sin(now * 0.03) * 0.45;
-        } else {
-          ghostGroup.position.y = Math.sin(now * 0.004) * 0.08;
-          ghostGroup.rotation.x = 0;
-          ghostHead.rotation.z = Math.random() < 0.06 ? (Math.random() - 0.5) * 0.9 : 0;
-        }
-
-        // Fuki's Spirit Sense Aura Boost
-        ghostAura.intensity = (selectedCharId === 'fuki' && (player.abilityActiveTimer > 0 || ghostDist < 22)) ? 3.5 : 0.6;
-
-        // Catch Player -> NIGHTMARE JUMPSCARE!
-        if (ghostDist < 1.95 && !jumpscareActive) {
-          player.downed = true;
-          gamePhase = 'DOWNED';
-          triggerJumpscare(false, () => {
-            if (document.exitPointerLock) document.exitPointerLock();
-            document.getElementById('downedModal').classList.remove('hidden');
-            document.getElementById('downedModal').classList.add('flex');
-          });
-        }
-      }
-
-      // --- PROXIMITY VHS GLITCH & PS5 HAPTIC HEARTBEAT ---
-      const glitchEl = document.getElementById('glitchOverlay');
-      const vhsEl = document.getElementById('vhsOverlay');
-      if (ghostDist < 18) {
-        const prox = 1 - ghostDist / 18;
-        glitchEl.style.opacity = (prox * 0.85).toFixed(2);
-        glitchEl.classList.add('glitch-active');
-        vhsEl.style.boxShadow = `inset 0 0 ${140 + prox * 120}px rgba(${Math.floor(prox * 180)}, 0, 0, 0.92)`;
-        if (Math.random() < prox * 0.12) triggerGamepadRumble(prox * 0.5, prox * 0.85, 110);
-      } else {
-        glitchEl.style.opacity = '0';
-        glitchEl.classList.remove('glitch-active');
-        vhsEl.style.boxShadow = 'inset 0 0 140px rgba(0, 0, 0, 0.92)';
-      }
-
-      // --- UPDATE AI TEAMMATES ---
-      for (const id in remotePlayers) {
-        const rp = remotePlayers[id];
-        if (!rp.isAI || rp.downed) continue;
-        rp.wanderTimer -= dt;
-        if (rp.wanderTimer <= 0) {
-          rp.targetPos.set(
-            player.pos.x + (Math.random() - 0.5) * 26,
-            0,
-            player.pos.z + (Math.random() - 0.5) * 26
-          );
-          rp.wanderTimer = 3.5 + Math.random() * 4;
-        }
-        const diff = new THREE.Vector3().subVectors(rp.targetPos, rp.group.position);
-        if (diff.length() > 1.2) {
-          diff.normalize();
-          rp.group.position.x += diff.x * 3.6 * dt;
-          rp.group.position.z += diff.z * 3.6 * dt;
-          rp.group.lookAt(rp.targetPos.x, 0, rp.targetPos.z);
-        }
-      }
-
-      // --- MULTIPLAYER CLOUD SYNC ---
-      if (gameMode === 'MULTIPLAYER') {
-        mpSyncTimer -= dt;
-        if (mpSyncTimer <= 0) {
-          syncPlayerToCloud(false);
-          mpSyncTimer = 0.15;
-        }
-      }
-
-      // --- UPDATE HUD ---
-      document.getElementById('staminaBar').style.width = `${(player.stamina / ch.maxStamina) * 100}%`;
-      document.getElementById('batteryBar').style.width = `${player.battery}%`;
-      document.getElementById('flashlightState').textContent = player.flashlightOn ? 'ON' : 'OFF';
-      document.getElementById('crouchIndicator').classList.toggle('hidden', !player.crouching);
-      document.getElementById('hudAreaName').textContent = getAreaName(player.pos.x, player.pos.z);
-
-      // Ability Cooldown UI
-      const abStatus = document.getElementById('abilityStatus');
-      abStatus.textContent = player.abilityCooldown > 0 ? `${Math.ceil(player.abilityCooldown)}s` : '[□ / Q] READY';
-
-      // Cursed Compass (spins wildly if ghost is near)
-      const needle = document.getElementById('compassNeedle');
-      const deg = ghostDist < 16 ? (now * 0.8) % 360 : (player.yaw * 180 / Math.PI);
-      needle.style.transform = `rotate(${deg}deg)`;
-
-      // Contextual Interact Prompt
-      let promptTxt = '';
-      if (!player.carryingSeal) {
-        for (const s of sealMeshes) {
-          if (!s.collected && player.pos.distanceTo(s.mesh.position) < 3.2) {
-            promptTxt = '[✕ / E] PICK UP CURSED OFUDA SEAL';
-            break;
+            const jp = (b) => pad.buttons[b]?.pressed && !prevPadBtns[idx][b];
+            if (!p.downed) {
+              if (jp(0)) doInteract(p);                          // Cross
+              if (jp(1)) p.crouching = !p.crouching;             // Circle
+              if (jp(3)) doSpecial(p);                           // Triangle
+              if (jp(5) || jp(7)) toggleLight(p);                // R1 / R2
+            }
+            if (jp(9)) togglePause();                            // Options
+            for (let b = 0; b < 16; b++) prevPadBtns[idx][b] = !!pad.buttons[b]?.pressed;
           }
+
+          // Keyboard Controls
+          if (idx === 0) {
+            if (keys['KeyW']) mvY -= 1; if (keys['KeyS']) mvY += 1;
+            if (keys['KeyA']) mvX -= 1; if (keys['KeyD']) mvX += 1;
+            if (keys['KeyQ']) lookX -= 0.85; if (keys['KeyE']) lookX += 0.85;
+            if (keys['ShiftLeft']) wantSprint = true;
+          } else {
+            if (keys['ArrowUp']) mvY -= 1; if (keys['ArrowDown']) mvY += 1;
+            if (keys['ArrowLeft']) mvX -= 1; if (keys['ArrowRight']) mvX += 1;
+            if (keys['KeyU']) lookX -= 0.85; if (keys['KeyO']) lookX += 0.85;
+            if (keys['ShiftRight']) wantSprint = true;
+          }
+
+          // Camera Orbit
+          p.yaw -= lookX * dt * 2.4;
+          p.pitch = Math.max(-0.22, Math.min(0.62, p.pitch + lookY * dt * 1.6));
+
+          if (!p.downed) {
+            const len = Math.hypot(mvX, mvY);
+            if (len > 1) { mvX /= len; mvY /= len; }
+
+            const sprinting = wantSprint && len > 0.1 && !p.crouching && (p.stamina > 2 || (p.charId === 'yayoi' && p.abilityTimer > 0));
+            const boost = (p.charId === 'yayoi' && p.abilityTimer > 0) ? 1.35 : 1.0;
+            const speed = (p.crouching ? ch.crouch : sprinting ? ch.sprint : ch.walk) * boost;
+
+            if (sprinting && !(p.charId === 'yayoi' && p.abilityTimer > 0)) {
+              p.stamina = Math.max(0, p.stamina - 22 * dt);
+            } else {
+              p.stamina = Math.min(ch.maxStam, p.stamina + 16 * dt);
+            }
+
+            // Move relative to camera yaw
+            const sinY = Math.sin(p.yaw), cosY = Math.cos(p.yaw);
+            const fwd = -mvY;
+            const dx = (-sinY * fwd + cosY * mvX) * speed * dt;
+            const dz = (-cosY * fwd - sinY * mvX) * speed * dt;
+
+            if (!checkCollision(p.pos.x + dx, p.pos.z)) p.pos.x += dx;
+            if (!checkCollision(p.pos.x, p.pos.z + dz)) p.pos.z += dz;
+
+            // CRITICAL: Player 3D model faces FORWARD away from camera (along -Z in local space)
+            p.model.root.position.copy(p.pos);
+            p.model.root.rotation.y = p.yaw;
+
+            // True lowered crouch pose & leg walking animation
+            p.model.rig.scale.y += ((p.crouching ? 0.65 : 1.0) - p.model.rig.scale.y) * Math.min(1, dt * 12);
+            if (len > 0.1) {
+              p.walkPhase += dt * (sprinting ? 14 : 9);
+              p.model.lLeg.rotation.x = Math.sin(p.walkPhase) * 0.65;
+              p.model.rLeg.rotation.x = -Math.sin(p.walkPhase) * 0.65;
+            } else {
+              p.model.lLeg.rotation.x *= 0.85;
+              p.model.rLeg.rotation.x *= 0.85;
+            }
+          }
+
+          // Smooth Over-the-Shoulder Third-Person Camera with Wall Clamping
+          const camYaw = p.lookBack ? p.yaw + Math.PI : p.yaw;
+          let camDist = 3.8;
+          const camHeight = p.crouching ? 1.55 : 2.15;
+          const dirX = Math.sin(camYaw) * Math.cos(p.pitch);
+          const dirZ = Math.cos(camYaw) * Math.cos(p.pitch);
+          // Step-check wall collision so camera never clips outside walls
+          while (camDist > 0.9 && checkCollision(p.pos.x + dirX * camDist, p.pos.z + dirZ * camDist)) {
+            camDist -= 0.3;
+          }
+          p.cam.position.set(
+            p.pos.x + dirX * camDist,
+            Math.max(0.6, p.pos.y + camHeight + Math.sin(p.pitch) * camDist),
+            p.pos.z + dirZ * camDist
+          );
+          p.cam.lookAt(p.pos.x - Math.sin(camYaw) * 4, p.pos.y + (p.crouching ? 1.0 : 1.5), p.pos.z - Math.cos(camYaw) * 4);
+
+          // Check Escape Goal Victory!
+          if (escapeUnlocked && !p.downed && p.pos.distanceTo(ESCAPE_GOAL_POS) < 5.5) {
+            p.escaped = true;
+          }
+        });
+
+        // Victory Check (All alive players reached North Escape Torii Gate)
+        if (escapeUnlocked && players.every(p => p.escaped || p.downed) && players.some(p => p.escaped)) {
+          triggerEndScreen(true);
         }
-      } else if (Math.hypot(player.pos.x, player.pos.z) < 4.5) {
-        promptTxt = '[✕ / E] BURN CURSED SEAL AT SHRINE ALTAR';
-      }
-      const promptEl = document.getElementById('interactPrompt');
-      if (promptTxt) {
-        promptEl.textContent = promptTxt;
-        promptEl.classList.remove('hidden');
-      } else {
-        promptEl.classList.add('hidden');
+        // Defeat Check (All players downed)
+        if (players.every(p => p.downed)) {
+          triggerEndScreen(false);
+        }
+
+        // --- UPDATE 21+ BLOODY GHOSTS ---
+        let minGhostDistGlobal = 999;
+        let closestCry = { dist: 999, pan: 0 };
+        let closestLaugh = { dist: 999, pan: 0 };
+        let closestCrawler = { dist: 999, pan: 0 };
+        const pMinDist = players.map(() => 999);
+        const fukiSense = players.some(p => p.charId === 'fuki' && p.abilityTimer > 0);
+
+        ghosts.forEach((g) => {
+          g.aura.intensity = fukiSense ? 3.8 : 0.45;
+          if (g.stunTimer > 0) {
+            g.stunTimer -= dt;
+            g.headGrp.rotation.z = Math.sin(now * 0.05) * 0.7;
+            return;
+          }
+
+          // Find nearest non-downed, non-cloaked player
+          let targetP = null, bestD = 999;
+          players.forEach((p, i) => {
+            const d = g.group.position.distanceTo(p.pos);
+            if (d < pMinDist[i]) pMinDist[i] = d;
+            if (d < minGhostDistGlobal) minGhostDistGlobal = d;
+
+            // Track audio distances
+            if (g.type === 'CRYING_CORNER' && d < closestCry.dist) closestCry = { dist: d, pan: (g.group.position.x - p.pos.x) / 18 };
+            if (g.type === 'LAUGHING_PATH' && d < closestLaugh.dist) closestLaugh = { dist: d, pan: (g.group.position.x - p.pos.x) / 18 };
+            if (g.type === 'CRAWLER' && d < closestCrawler.dist) closestCrawler = { dist: d, pan: (g.group.position.x - p.pos.x) / 18 };
+
+            const cloaked = p.charId === 'hanami' && p.abilityTimer > 0;
+            if (!p.downed && !cloaked && d < bestD) { bestD = d; targetP = p; }
+          });
+
+          if (!targetP) return;
+
+          const speedBoost = 1 + sealsBroken * 0.12 + (escapeUnlocked ? 0.25 : 0);
+
+          if (g.type === 'CRYING_CORNER') {
+            // Trembling weeping shoulders in the corner
+            g.bodyGrp.position.x = Math.sin(now * 0.025 + g.phase) * 0.04;
+            if (!g.triggered && bestD < 8.5) {
+              g.triggered = true;
+              audio.playBoneCrack();
+              g.headGrp.rotation.x = 0;
+              g.bodyGrp.scale.set(1.05, 1.05, 1.05);
+              if (targetP.scareCd <= 0) {
+                targetP.scareCd = 5.0;
+                triggerPaneJumpscare(`p${targetP.index + 1}Jumpscare`, `p${targetP.index + 1}JumpCanvas`, targetP.index, 950);
+              }
+            }
+            if (g.triggered && bestD < 26) {
+              const dir = new THREE.Vector3().subVectors(targetP.pos, g.group.position).normalize();
+              g.group.position.x += dir.x * 3.8 * speedBoost * dt;
+              g.group.position.z += dir.z * 3.8 * speedBoost * dt;
+              g.group.lookAt(targetP.pos.x, 0, targetP.pos.z);
+            }
+          } else if (g.type === 'LAUGHING_PATH') {
+            // Swaying & violent head twitching on paths; teleports closer on lightning!
+            g.headGrp.rotation.z = Math.sin(now * 0.02 + g.phase) * 0.55;
+            if (lightningStrike && bestD < 32 && bestD > 9) {
+              const dir = new THREE.Vector3().subVectors(targetP.pos, g.group.position).normalize();
+              g.group.position.addScaledVector(dir, 4.5);
+            }
+            if (bestD < 26 || escapeUnlocked) {
+              const dir = new THREE.Vector3().subVectors(targetP.pos, g.group.position).normalize();
+              const jerk = Math.sin(now * 0.022 + g.phase) > -0.25 ? 1.2 : 0.35;
+              g.group.position.x += dir.x * 3.4 * speedBoost * jerk * dt;
+              g.group.position.z += dir.z * 3.4 * speedBoost * jerk * dt;
+              g.group.lookAt(targetP.pos.x, 0, targetP.pos.z);
+            }
+          } else if (g.type === 'CRAWLER') {
+            // Low horizontal spider-crawl
+            g.bodyGrp.rotation.z = Math.sin(now * 0.028 + g.phase) * 0.25;
+            if (bestD < 24 || escapeUnlocked) {
+              const dir = new THREE.Vector3().subVectors(targetP.pos, g.group.position).normalize();
+              g.group.position.x += dir.x * 3.6 * speedBoost * dt;
+              g.group.position.z += dir.z * 3.6 * speedBoost * dt;
+              g.group.lookAt(targetP.pos.x, 0, targetP.pos.z);
+            }
+          } else if (g.type === 'SPECTER') {
+            // Tall floating bloody specter
+            g.group.position.y = 0.25 + Math.sin(now * 0.004 + g.phase) * 0.25;
+            if (bestD < 32 || escapeUnlocked) {
+              const dir = new THREE.Vector3().subVectors(targetP.pos, g.group.position).normalize();
+              g.group.position.x += dir.x * 4.1 * speedBoost * dt;
+              g.group.position.z += dir.z * 4.1 * speedBoost * dt;
+              g.group.lookAt(targetP.pos.x, g.group.position.y, targetP.pos.z);
+            }
+          }
+
+          // Catch Player -> Per-Player Bloody Jumpscare + Downed State
+          if (bestD < 1.55 && targetP.scareCd <= 0) {
+            targetP.scareCd = 4.0;
+            targetP.downed = true;
+            targetP.model.rig.rotation.z = Math.PI / 2;
+            document.getElementById(`p${targetP.index + 1}DownedBanner`).classList.remove('hidden');
+            triggerPaneJumpscare(`p${targetP.index + 1}Jumpscare`, `p${targetP.index + 1}JumpCanvas`, targetP.index, 1350);
+            // Push ghost back slightly so partner can revive
+            const push = new THREE.Vector3().subVectors(g.group.position, targetP.pos).normalize();
+            g.group.position.addScaledVector(push, 8);
+          }
+        });
+
+        // Rotating Jizo Statues stare at players when not looked at
+        jizoStatues.forEach(j => { if (players[0]) j.lookAt(players[0].pos.x, 0, players[0].pos.z); });
+
+        // Update Horror Audio Engine
+        audio.update(dt, minGhostDistGlobal, closestCry, closestLaugh, closestCrawler, sealsBroken);
+
+        // --- UPDATE PER-PLAYER HUDs & FEAR GLITCH ---
+        players.forEach((p, idx) => {
+          const ch = CHARACTERS[p.charId];
+          const n = idx + 1;
+          document.getElementById(`p${n}StaminaBar`).style.width = `${(p.stamina / ch.maxStam) * 100}%`;
+          document.getElementById(`p${n}LightTag`).textContent = p.flashlightOn ? 'ON' : 'OFF';
+          document.getElementById(`p${n}CrouchTag`).classList.toggle('hidden', !p.crouching);
+          document.getElementById(`p${n}AreaTag`).textContent = getAreaName(p.pos.x, p.pos.z);
+          document.getElementById(`p${n}AbilityStatus`).textContent = p.abilityCd > 0 ? `${Math.ceil(p.abilityCd)}s` : (idx === 0 ? '[△/G] READY' : '[△/P] READY');
+
+          // Compass to nearest Seal OR North Escape Goal
+          let goalPos = ESCAPE_GOAL_POS, goalLabel = 'ESCAPE GATE';
+          if (!escapeUnlocked) {
+            let bestS = null, bestSD = 999;
+            seals.forEach(s => { if (!s.broken) { const d = p.pos.distanceTo(s.pos); if (d < bestSD) { bestSD = d; bestS = s; } } });
+            if (bestS) { goalPos = bestS.pos; goalLabel = 'NEAREST SEAL'; }
+          }
+          const distM = Math.round(p.pos.distanceTo(goalPos));
+          const toGoal = Math.atan2(-(goalPos.x - p.pos.x), -(goalPos.z - p.pos.z));
+          let rel = toGoal - p.yaw;
+          while (rel > Math.PI) rel -= Math.PI * 2;
+          while (rel < -Math.PI) rel += Math.PI * 2;
+          const dirStr = Math.abs(rel) < 0.45 ? '▲ AHEAD' : rel > 0 ? '◄ LEFT' : '► RIGHT';
+          document.getElementById(`p${n}CompassTarget`).textContent = `${goalLabel}: ${distM}m`;
+          document.getElementById(`p${n}CompassTarget`).className = escapeUnlocked ? 'text-emerald-400 font-bold' : 'text-red-400 font-bold';
+          document.getElementById(`p${n}CompassDir`).textContent = dirStr;
+
+          if (gameMode === '2P') {
+            const partner = players[idx === 0 ? 1 : 0];
+            document.getElementById(`p${n}PartnerDist`).textContent = `PARTNER: ${Math.round(p.pos.distanceTo(partner.pos))}m${partner.downed ? ' (DOWNED!)' : ''}`;
+          }
+
+          // Interact Prompt
+          let prompt = '';
+          const keyHint = idx === 0 ? '[✕ / R]' : '[✕ / ENTER]';
+          if (gameMode === '2P') {
+            const partner = players[idx === 0 ? 1 : 0];
+            if (partner.downed && p.pos.distanceTo(partner.pos) < 3.5) prompt = `${keyHint} REVIVE PARTNER`;
+          }
+          if (!prompt) {
+            for (const s of seals) {
+              if (!s.broken && p.pos.distanceTo(s.pos) < 3.4) { prompt = `${keyHint} BREAK BLOOD SEAL`; break; }
+            }
+          }
+          const prEl = document.getElementById(`p${n}Prompt`);
+          if (prompt && !p.downed) { prEl.textContent = prompt; prEl.classList.remove('hidden'); }
+          else prEl.classList.add('hidden');
+
+          // Fear Static & Haptic Heartbeat
+          const dGhost = pMinDist[idx];
+          const glEl = document.getElementById(`p${n}Glitch`);
+          const paneEl = document.getElementById(`p${n}Pane`);
+          if (dGhost < 16) {
+            const prox = 1 - dGhost / 16;
+            glEl.style.opacity = (prox * 0.85).toFixed(2);
+            glEl.classList.add('glitch-active');
+            paneEl.style.boxShadow = `inset 0 0 ${90 + prox * 110}px rgba(${Math.floor(prox * 190)}, 0, 0, 0.94)`;
+            if (Math.random() < prox * 0.14) rumblePad(idx, prox * 0.45, prox * 0.8, 100);
+          } else {
+            glEl.style.opacity = '0';
+            glEl.classList.remove('glitch-active');
+            paneEl.style.boxShadow = 'inset 0 0 90px rgba(0, 0, 0, 0.92)';
+          }
+        });
       }
 
-      // Squad List UI
-      const squadEl = document.getElementById('squadList');
-      let squadHtml = `<div class="flex justify-between"><span style="color:${ch.hex}">${ch.name} (YOU)</span><span class="text-green-400">ALIVE</span></div>`;
-      for (const id in remotePlayers) {
-        const rp = remotePlayers[id];
-        const rc = CHARACTERS[rp.charId];
-        const d = Math.round(player.pos.distanceTo(rp.group.position));
-        squadHtml += `<div class="flex justify-between"><span style="color:${rc.hex}">${rc.name}</span><span class="${rp.downed ? 'text-red-500 font-bold' : 'text-zinc-400'}">${rp.downed ? 'DOWNED' : d + 'm'}</span></div>`;
+      // --- RENDER 2P SPLIT-SCREEN OR 1P FULLSCREEN ---
+      const w = window.innerWidth, h = window.innerHeight;
+      if (gameMode === '2P' && players.length === 2) {
+        renderer.setScissorTest(true);
+        const halfW = Math.floor(w / 2);
+
+        // Left Viewport: P1
+        players[0].cam.aspect = halfW / h;
+        players[0].cam.updateProjectionMatrix();
+        renderer.setViewport(0, 0, halfW, h);
+        renderer.setScissor(0, 0, halfW, h);
+        renderer.render(scene, players[0].cam);
+
+        // Right Viewport: P2
+        players[1].cam.aspect = (w - halfW) / h;
+        players[1].cam.updateProjectionMatrix();
+        renderer.setViewport(halfW, 0, w - halfW, h);
+        renderer.setScissor(halfW, 0, w - halfW, h);
+        renderer.render(scene, players[1].cam);
+      } else if (players[0]) {
+        renderer.setScissorTest(false);
+        players[0].cam.aspect = w / h;
+        players[0].cam.updateProjectionMatrix();
+        renderer.setViewport(0, 0, w, h);
+        renderer.render(scene, players[0].cam);
       }
-      squadEl.innerHTML = squadHtml;
-
-      // Bodycam Clock
-      clockSeconds += dt;
-      const hrs = String(Math.floor(clockSeconds / 3600) % 12 || 12).padStart(2, '0');
-      const mins = String(Math.floor((clockSeconds % 3600) / 60)).padStart(2, '0');
-      const secs = String(Math.floor(clockSeconds % 60)).padStart(2, '0');
-      document.getElementById('hudClock').textContent = `${hrs}:${mins}:${secs} AM`;
-
-      renderer.render(scene, camera);
     }
 
-    // Responsive Resize
     window.addEventListener('resize', () => {
-      camera.aspect = window.innerWidth / window.innerHeight;
-      camera.updateProjectionMatrix();
       renderer.setSize(window.innerWidth, window.innerHeight);
     });
 
-    // Start Animation Loop on Window Load
     window.onload = () => {
       requestAnimationFrame(animate);
     };
